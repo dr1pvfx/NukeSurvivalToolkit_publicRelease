@@ -115,7 +115,6 @@ Text2 {
    }
  kern_values {{0 0.5 1 0.5 2 0.5 3 0.5 4 0.5 5 0.5 6 0.5 0 0.006 1 0.006 2 0.006 3 0.006 4 0.006 5 0.006 6 0.006}
    }
- font {{ Impact : Regular : impact.ttf : 0 }}
  font_size 500
  kerning 0.5
  scale {1 1}
@@ -438,7 +437,6 @@ Text2 {
    }
  font_size_values {{0 500 1 500 2 500 3 500 4 500 5 500 6 500 0 500 1 500 2 500 3 500 4 500 5 500 6 500}
    }
- font {{ Impact : Regular : impact.ttf : 0 }}
  font_size 500
  scale {1 1}
  center {960 540}
@@ -689,7 +687,6 @@ Text2 {
  font_size_values {{0 500 1 500 2 500 3 500 4 500 0 500 1 500 2 500 3 500 4 500}
    }
  cursor_position 2
- font {{ Impact : Regular : impact.ttf : 0 }}
  font_size 500
  scale {1 1}
  cursor_initialised true
@@ -973,7 +970,6 @@ NST_X_Aton_Volumetrics {
  diffuse 0
  multiply 10
  iterations 250
- maxGPUMemory 70
 }
 push $N36b9400
 push $N36b8c00

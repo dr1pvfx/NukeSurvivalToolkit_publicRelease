@@ -7,7 +7,7 @@ Group {
  note_font_color 0xff
  selected true
  addUserKnob {20 User l "Color Modes"}
- addUserKnob {26 title l "" +STARTLINE T "<font color=#ff8300 size=\"5\">HexColor</font><font color=#ff8300 size=\"2\"> v1.0</font>"}
+ addUserKnob {26 title l "" +STARTLINE T "<font color=#ff8300 size=\"5\">HexColor</font><font color=#ff8300 size=\"2\"> v1.1</font>"}
  addUserKnob {26 divider_general l " "}
  addUserKnob {41 format l Format T OutputColor.format}
  addUserKnob {41 colorspace l Colorspace t "sRGB should work in the most cases. I.E. converting a web #hex color to Nuke's linear workspace.\nChanging the colorspace does not update the colors immediately since the reference point is missing. Change a color value to apply the changes to the other color values respectively." T ColorspaceForth.colorspace_out}
@@ -23,7 +23,7 @@ Group {
  addUserKnob {3 color_8bit_g l "<font color=#5b9c5b>G</font>" -STARTLINE}
  addUserKnob {3 color_8bit_b l "<font color=#3367a9>B</font>" -STARTLINE}
  addUserKnob {20 About}
- addUserKnob {26 title_1 l "" +STARTLINE T "<font color=#ff8300 size=\"5\">HexColor</font><font color=#ff8300 size=\"2\"> v1.0</font>"}
+ addUserKnob {26 title_1 l "" +STARTLINE T "<font color=#ff8300 size=\"5\">HexColor</font><font color=#ff8300 size=\"2\"> v1.1</font>"}
  addUserKnob {26 author l "" +STARTLINE T "by Nikolai Wüstemann"}
  addUserKnob {26 ""}
  addUserKnob {26 description l Description T "- This Node workes like a regular Constant.\n- Changing one color value changes all other values respectively \n- Colorspace conversions are taken into consideration\n- This is necessary to produce a valid represtation of  i.E. web #hex colors in Nuke."}
@@ -46,7 +46,7 @@ Group {
  Constant {
   inputs 0
   channels rgb
-  color {{"\[value this.parent.color_float.r]"} {"\[value this.parent.color_float.g]"} {"\[value this.parent.color_float.b]"} {"\[value this.parent.color_float.a]"}}
+  color {{"\[value this.parent.color_float.r]"} {"\[value this.parent.color_float.g]"} {"\[value this.parent.color_float.b]"} 1}
   name OutputColor
   xpos 557
   ypos -116

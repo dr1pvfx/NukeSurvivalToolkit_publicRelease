@@ -1,76 +1,46 @@
+# Nuke Survival Toolkit for Nuke 17.1v2
 
-![NukeSurvivalToolkit-TonyLyons](https://user-images.githubusercontent.com/46404545/93950690-76be2e00-fd44-11ea-96a6-07070b28df81.jpg)
+An independent, AI-assisted refactor of [Tony Lyons’ Nuke Survival Toolkit](https://github.com/CreativeLyons/NukeSurvivalToolkit_publicRelease). Every shipped gizmo and script went through a compatibility review and a Nuke 17.1v2 load, save and reopen test. This fork fixes legacy callbacks, protects artist work during interrupted bakes and reduces repeated calculations. It keeps the original tool names and menu layout.
 
-# Nuke Survival Toolkit
+**[Download the fork](https://github.com/dr1pvfx/NukeSurvivalToolkit_publicRelease/archive/refs/heads/dev.zip)** · [Changelog for all 357 tools](docs/TOOLS.md) · [Test instructions and limitations](docs/TESTING.md) · [Release history](CHANGELOG.md)
 
-[Intro and Installation Video](https://youtu.be/MQq9GH3SekA)
+## What changed
 
-The Nuke Survival Toolkit is a portable tool menu for the Foundry’s Nuke with a hand-picked selection of nuke gizmos collected from all over the web, organized into 1 easy to install toolbar.
+- CardToTrack preserves connected footage and Cards. Interrupted bakes restore earlier curves in CardToTrack2, AutoCropTool, GradMagic and ImagePlane3D.
+- VectorTracker exports sparse keys and expression-driven positions to Tracker4. PlanarProjection and ChannelCreator use Python 3 syntax.
+- DeepSampleCount evaluates the preceding sum once per level and leaves unrelated Expression nodes alone. The gradient editor avoids rewriting curves when opening the panel or selecting a stop.
+- Gizmos and Python helpers load in terminal Nuke. Several callbacks now skip unrelated knob changes or a node that Nuke has already detached.
 
-## Installation
+The fork changes 42 gizmos and four scripts, plus shared Python and startup code. The other 311 tool files remain identical to [upstream 2.2.0 at b6ebfa3](https://github.com/CreativeLyons/NukeSurvivalToolkit_publicRelease/tree/b6ebfa3e88fb8cd00d02bd3f5e74b83da2978d9e). Original authors retain credit in their tools. See the [license](LICENSE) and individual source notices.
 
-Here’s how to install and use the Nuke Survival Toolkit:
+## What was tested
 
-1. Download the .zip folder from the Nuke Survival Toolkit github website.
+| Check | Result on macOS, Apple silicon, Nuke 17.1v2 |
+| --- | --- |
+| Create or paste, save and reopen | 292 gizmos and 65 scripts passed |
+| Graph structure | 22,453 node instances inspected, including nested groups. All 356 tools that opened upstream retained their graph structure |
+| Embedded Python | 2,337 callback and button scripts compiled |
+| Sampled output | 5,034 values matched exactly across 211 deterministic tools. Two additional random generators varied between runs |
+| Focused behavior | 17 native checks, plus toolbar registration tests and an offscreen Qt check |
 
-https://github.com/CreativeLyons/NukeSurvivalToolkit_publicRelease/releases/latest
+These tests cover graph integrity and selected behaviors. They do not establish full-frame parity, GPU compatibility, every GUI interaction or performance on production shots. **UVEditor_demo_clean** opens but needs the external geometry file `Trex_UVtile_skin.abc`. The optional Swap command uses `csnuke_tools`. Stamps integration requires `stamps`. Check the [individual results](docs/TOOLS.md) before adopting a tool.
 
-This github will have all of the up to date changes, bug fixes, tweaks, additions, etc. So feel free to watch or star the github, and check back regularly if you’d like to stay up to date.
+## Install
 
-2. Copy or move the NukeSurvivalToolkit Folder either in your User/.nuke/ folder for personal use, or for use in a pipeline or to share with multiple artists, place the folder in any shared and accessible network folder.
+1. Unzip the [download](https://github.com/dr1pvfx/NukeSurvivalToolkit_publicRelease/archive/refs/heads/dev.zip). Keep the inner `NukeSurvivalToolkit` folder intact.
+2. In your user `.nuke/init.py`, point Nuke at that folder. Replace any previous NST path so only one copy loads.
 
-3. Open your init.py file in your /.nuke/ folder into any text editor (or create a new init.py in your User/.nuke/ directory if one doesn’t already exist)
+   ```python
+   import nuke
+   nuke.pluginAddPath("/absolute/path/to/NukeSurvivalToolkit")
+   ```
 
-4. Copy the following code into your init.py file:
+3. Restart Nuke. Open the **NukeSurvivalToolkit** toolbar. The optional **Expression Nodes** menu can be enabled with `LOAD_EXPRESSION_MENU = True` in the toolkit’s `menu.py`.
 
-```
-nuke.pluginAddPath("Your/NukeSurvivalToolkit/FolderPath/Here")
-```
+To roll back, restore your previous path and restart Nuke. Existing pasted groups may carry embedded callbacks from the version used to create them. Test on a copy of your comp before replacing any groups.
 
-5. Copy the filepath location of where you placed your NukeSurvivalToolkit.  Replace the
-Your/NukeSurvivalToolkit/FolderPath/Here text with your NukeSurvivalToolkit filepath location, making sure to keep quotation marks around the filepath.
+## Documentation and credits
 
-6. Save your init.py file, and restart your Nuke session
+The original [installation video](https://youtu.be/MQq9GH3SekA) and [tool wiki](https://creativelyons.github.io/NukeSurvivalToolkit_Wiki/) describe the upstream tools. For offline help, unpack the [wiki documentation release](https://github.com/CreativeLyons/NukeSurvivalToolkit_Wiki/releases/) so `NukeSurvivalToolkit/NST_Documentation/index.html` exists. Open **NukeSurvivalToolkit → Documentation** in Nuke.
 
-7. That’s it! Congrats, you will now see a little red multi-tool in your nuke toolbar.
-
-
-## Online Wiki
-For full online documentation and tool index Wiki, visit:
-
-[Nuke Survival Toolkit Online Wiki](https://creativelyons.github.io/NukeSurvivalToolkit_Wiki/) (live site)
-
-[Wiki GitHub repository](https://github.com/CreativeLyons/NukeSurvivalToolkit_Wiki) — source, issues, and [wiki releases](https://github.com/CreativeLyons/NukeSurvivalToolkit_Wiki/releases/)
-
-## Offline Documentation (optional)
-You can install local wiki docs for offline use.
-
-1. Download the documentation ZIP release from either location:
-
-[Nuke Survival Toolkit Releases (latest)](https://github.com/CreativeLyons/NukeSurvivalToolkit_publicRelease/releases/latest)
-
-[Nuke Survival Toolkit Wiki Releases](https://github.com/CreativeLyons/NukeSurvivalToolkit_Wiki/releases/)
-
-2. Unzip `NST_Documentation_Release_x.y.z.zip` directly into the toolkit root so this file exists:
-
-`NukeSurvivalToolkit/NST_Documentation/index.html`
-
-3. In Nuke, open `NukeSurvivalToolkit > Documentation` and use:
-
-- `Wiki/Docs (Auto)` which falls back in this order: `Wiki (Online)` -> `Wiki (Offline)` -> `Docs (PDF)`.
-- `Wiki (Online)` for the live wiki (checked first for reachability).
-- `Wiki (Offline)` for local HTML docs.
-- `Docs (PDF)` for local PDF docs.
-
-## Development
-
-For a more in-depth look into the repo and menu structure, check the development guide.
-
-[View the Development Guide](DEVELOPMENT.md)
-
-
-## Changelog
-
-View recent updates, tools additions, bug fixes, etc.
-
-[View the Changelog](CHANGELOG.md)
+Thanks to Tony Lyons and all contributing tool authors. This fork is maintained independently. See the [development guide](DEVELOPMENT.md) for the plugin layout.

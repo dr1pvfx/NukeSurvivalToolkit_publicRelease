@@ -1,6 +1,6 @@
 Group {
  name FrameHold_special
- knobChanged "\nnk = nuke.thisNode()\nk = nuke.thisKnob()\ntype=nk\['type']\npause=nk\['pause']\nif (k.name() in \['pause', 'first', 'last','type'] ):\n    if(type.getValue() == 0):\n        nk.knob('pause').setVisible(False)\n    else:\n        nk.knob('pause').setVisible(True)\n    if(pause.getValue() == 0 or type == 1):\n        nk.knob('message').setVisible(False)\n    else:\n        nk.begin()\n        offset = int(nuke.toNode('TimeOffset1')\['time_offset'].getValue())\n        first_frame = int(nuke.toNode('FrameRange_input')\['first_frame'].getValue())\n        last_frame = int(nuke.toNode('FrameRange_input')\['last_frame'].getValue()) + offset\n        nk.end()\n\n        nk.knob('message').setValue('Now your new Frame Range is: ' + str(first_frame) + ' - ' + str(last_frame))\n        nk.knob('message').setVisible(True)\n"
+ knobChanged "if nuke.thisKnob().name() in ('type', 'pause', 'first', 'last', 'showPanel'):\n    node = nuke.thisNode()\n    ranged = node\['type'].getValue() == 1\n    node\['pause'].setVisible(ranged)\n    paused = ranged and node\['pause'].value()\n    node\['message'].setVisible(paused)\n    if paused:\n        with node:\n            offset = int(nuke.toNode('TimeOffset1')\['time_offset'].value())\n            frames = nuke.toNode('FrameRange_input')\n            first = int(frames\['first_frame'].value())\n            last = int(frames\['last_frame'].value()) + offset\n        node\['message'].setValue('Now your new Frame Range is: %d - %d' % (first, last))"
  tile_color 0xb0a254ff
  label "(frame \[value knob.frame_hold])"
  lifetimeStart 1
@@ -19,7 +19,7 @@ Group {
  addUserKnob {6 pause l "continue plate after Framehold" t "If checked, the plate will restart from the frame after the Framehold. " +STARTLINE}
  addUserKnob {26 message l "" +STARTLINE +HIDDEN T "Now your new Frame Range is: 1 - 106"}
  addUserKnob {26 ""}
- addUserKnob {26 email l "" -STARTLINE T "<b><font color=\"yellow\">FrameHold Special v2.3</font></b><br>\n<font size=“1”><i>by Andrea Geremia</i><br>\n<br>\nandrea.geremia89@gmail.com<br>\nwww.andreageremia.it</font>"}
+ addUserKnob {26 email l "" -STARTLINE T "<b><font color=\"yellow\">FrameHold Special v2.4</font></b><br>\n<font size=“1”><i>by Andrea Geremia</i><br>\n<br>\nandrea.geremia89@gmail.com<br>\nwww.andreageremia.it</font>"}
  addUserKnob {22 explanation l ? T "nuke.message(\"This FrameHold node is has something more compared to the classic one:\\n - You can set the frame range when the Framehold works, without using other nodes or animate keyframes\\n - Plus, you can continue the plate after the Frame Hold\\n\\n - EXAMPLE: FrameHold: 1005\\n - Range: 1005 - 1010\\n - if you NOT continue: at frame 1011 will switch back to the plate, so at the frame 1011\\n - if you continue: at the frame 1011 will restart from 1005, frame 1011 will be 1006 and so on.\")" +STARTLINE}
  addUserKnob {22 info l Tutorial -STARTLINE T "nuke.tcl('start', 'http://www.nukepedia.com/gizmos/time/framehold-special') "}
 }

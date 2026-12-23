@@ -2,8 +2,8 @@ set cut_paste_input [stack 0]
 push $cut_paste_input
 Group {
  name apLoop
- help "apLoop BETA v0.1 by Adrian Pueyo\n\nQuick tool to simulate a loop effect while affecting the gain, blur and transformations on each \"iteration\".\n\nFeel free to play with it and see its applications. Some of them: create an exponential (or normal) glow in seconds, an expo blur, a grid or mosaic (adding this gizmo twice), godrays, directional blurs, etc.\n\nadrianpueyo.com, 2017"
- knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\nt = n\[\"times\"]\nif k == t and t.value()<0:\n    dr.setValue(0)"
+ help "apLoop BETA v0.2 by Adrian Pueyo\n\nQuick tool to simulate a loop effect while affecting the gain, blur and transformations on each \"iteration\".\n\nFeel free to play with it and see its applications. Some of them: create an exponential (or normal) glow in seconds, an expo blur, a grid or mosaic (adding this gizmo twice), godrays, directional blurs, etc.\n\nadrianpueyo.com, 2017"
+ knobChanged "knob = nuke.thisKnob()\nif knob.name() == 'times' and knob.value() < 0:\n    knob.setValue(0)"
  autolabel "nuke.thisNode().name()+\" (x\"+str(int(nuke.thisNode()\[\"times\"].getValue()))+\")\""
  tile_color 0x4d585eff
  gl_color 0xff
@@ -38,7 +38,7 @@ Group {
  addUserKnob {41 invert_mask l invert -STARTLINE T Merge.invert_mask}
  addUserKnob {41 fringe -STARTLINE T Merge.fringe}
  addUserKnob {41 mix T Merge.mix}
- addUserKnob {26 version_author l "" t "apLoop BETA v0.1\n" +STARTLINE T "<span style=\"color:#666\"><br/><b>apLoop BETA v0.1</b> - <a href=\"http://www.adrianpueyo.com\" style=\"color:#666;text-decoration: none;\">adrianpueyo.com</a>, 2017</span>"}
+ addUserKnob {26 version_author l "" t "apLoop BETA v0.2\n" +STARTLINE T "<span style=\"color:#666\"><br/><b>apLoop BETA v0.2</b> - <a href=\"http://www.adrianpueyo.com\" style=\"color:#666;text-decoration: none;\">adrianpueyo.com</a>, 2017</span>"}
  addUserKnob {20 transformA l "Transform A"}
  addUserKnob {41 translate T TransformRef.translate}
  addUserKnob {41 rotate T TransformRef.rotate}

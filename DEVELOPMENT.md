@@ -7,7 +7,7 @@ This document captures key learnings, architecture decisions, and development kn
 ```
 NukeSurvivalToolkit/
 ├── menu.py            # Main entry point - creates toolbar, loads all tools
-├── init.py            # Minimal (plugin path setup happens in menu.py)
+├── init.py            # Register plugin paths in GUI and terminal sessions
 ├── gizmos/            # 290+ .gizmo files (prefixed NST_)
 ├── python/            # Supporting Python modules
 ├── nk_files/          # .nk script templates and presets
@@ -17,8 +17,8 @@ NukeSurvivalToolkit/
 
 **Loading Flow:**
 1. User adds `nuke.pluginAddPath("path/to/NukeSurvivalToolkit")` to their `init.py`
-2. Nuke auto-loads `menu.py` on startup
-3. `menu.py` registers plugin paths, imports helpers, creates the toolbar menu structure
+2. The toolkit’s `init.py` registers gizmos, Python, icons, images and script paths.
+3. In the GUI, `menu.py` imports helpers and creates the toolbar. See [the test guide](docs/TESTING.md) for terminal checks.
 
 **Documentation menu:** Online/offline/PDF targets and opening offline HTML (preferring a local `http://127.0.0.1` server so MkDocs Material search works) are implemented in `NST_helper`—see that module and `CHANGELOG.md`.
 
@@ -68,7 +68,7 @@ There are three ways tools are added to menus:
 
 2. **Node paste from .nk file** (for templates/multi-node setups):
    ```python
-   menu.addCommand('Template', f'nuke.nodePaste("{nk_path("Template.nk")}")')
+   menu.addCommand('Template', f'nuke.nodePaste({nk_path("Template.nk")!r})')
    ```
 
 3. **Helper function** (for tools needing file path replacement):
@@ -173,11 +173,11 @@ except ImportError as e:
     print(f"Could not load ColorGradientUi: {e}")
     pass
 
-# ALSO CORRECT - for nuke.load()
+# Import the Python helper before registering its command
 try:
-    nuke.load(f'{prefixNST}VectorTracker.py')
+    import NST_VectorTracker
     menu.addCommand('VectorTracker', ...)
-except RuntimeError as e:
+except ImportError as e:
     print(f"Could not load VectorTracker.py: {e}")
     pass
 ```
@@ -337,7 +337,7 @@ except ImportError:
 | File | Purpose |
 |------|---------|
 | `menu.py` | Main menu creation and tool registration |
-| `init.py` | Minimal stub (most work in menu.py) |
+| `init.py` | GUI and terminal plugin path registration |
 | `NST_helper.py` | `filepathCreateNode()` for dynamic paths; documentation menu (online/offline/PDF); local HTTP server for offline wiki when opening bundled HTML |
 | `ColorGradientUi.py` | PySide6 gradient editor widget |
 | `NST_ID_Extractor.py` | RGB channel extraction with Stamps |

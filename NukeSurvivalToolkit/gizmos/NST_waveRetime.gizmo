@@ -1,7 +1,7 @@
 Group {
  name WaveRetime
  onCreate "#========================================\n# ON CREATE\n#========================================\nimport nuke\ndef onCreate():\n    n = nuke.thisNode()\n    # Set LOG sliders\n    n.knob(\"speed\").setFlag(0x00000004)\nonCreate()"
- knobChanged "#========================================\n# KNOB CHANGED\n#========================================\nimport nuke\ndef knobChanged():\n    node = nuke.thisNode()\n    knob = nuke.thisKnob()\n    k_before = node.knob(\"before\")\n    k_after = node.knob(\"after\")\n    k_output = node.knob(\"output\")\n    # Cancel if other frame than before/after curve was changed\n    if knob not in \[k_before, k_after]:\n        return\n    # Loop modes \[before, after]\n    loopModes = \[\n        \[\"tmp2\", \"tmp2\"], # loop\n        \[\"tmp2(firstFrameOut)\", \"tmp2(lastFrameOut)\"], # hold\n    ]\n    modeBeforeIndex = int(k_before.getValue())\n    modeAfterIndex = int(k_after.getValue())\n    modeBefore = loopModes\[modeBeforeIndex]\[0]\n    modeAfter = loopModes\[modeAfterIndex]\[1]\n    expression = \"disable ? inp1 : frame <= firstFrameOut ? \{\} : frame >= lastFrameOut ? \{\} : tmp2\".format(modeBefore, modeAfter)\n    k_output.setExpression(expression)\nknobChanged()"
+ knobChanged "#========================================\n# KNOB CHANGED\n#========================================\nimport nuke\ndef knobChanged():\n    node = nuke.thisNode()\n    knob = nuke.thisKnob()\n    if knob.name() not in ('before', 'after'):\n        return\n    k_before = node.knob(\"before\")\n    k_after = node.knob(\"after\")\n    k_output = node.knob(\"output\")\n    # Cancel if other frame than before/after curve was changed\n    if knob not in \[k_before, k_after]:\n        return\n    # Loop modes \[before, after]\n    loopModes = \[\n        \[\"tmp2\", \"tmp2\"], # loop\n        \[\"tmp2(firstFrameOut)\", \"tmp2(lastFrameOut)\"], # hold\n    ]\n    modeBeforeIndex = int(k_before.getValue())\n    modeAfterIndex = int(k_after.getValue())\n    modeBefore = loopModes\[modeBeforeIndex]\[0]\n    modeAfter = loopModes\[modeAfterIndex]\[1]\n    expression = \"disable ? inp1 : frame <= firstFrameOut ? \{\} : frame >= lastFrameOut ? \{\} : tmp2\".format(modeBefore, modeAfter)\n    k_output.setExpression(expression)\nknobChanged()"
  tile_color 0xb09549ff
  note_font Verdana
  addUserKnob {20 User}
@@ -34,7 +34,7 @@ Group {
  addUserKnob {7 output}
  output {{"disable ? inp1 : frame <= firstFrameOut ? tmp2(firstFrameOut) : frame >= lastFrameOut ? tmp2(lastFrameOut) : tmp2"}}
  addUserKnob {26 ""}
- addUserKnob {26 credits l "" +STARTLINE T "WaveRetime v1.0 | Fynn Laue 2020"}
+ addUserKnob {26 credits l "" +STARTLINE T "WaveRetime v1.1 | Fynn Laue 2020"}
 }
  Input {
   inputs 0

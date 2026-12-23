@@ -535,6 +535,8 @@ push 0
   xpos -452
   ypos 428
  }
+add_layer {point point.red point.green point.blue}
+add_layer {normal normal.red normal.green normal.blue}
 add_layer {hag_pos hag_pos.red hag_pos.green hag_pos.blue hag_pos.alpha}
 add_layer {hag_active hag_active.a}
  ParticleToImage {

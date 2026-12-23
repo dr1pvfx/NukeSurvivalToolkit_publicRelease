@@ -9,16 +9,8 @@ def setRefFrame():
 
     if n['S'].value() == 1:
         n['Stabilize'].execute()
-        n = a.input(1) 
-    ss = n.input(1)
-    n.end()       
-    topnode_name = nuke.tcl("full_name [topnode %s]" % ss.name()) 
-    cam = nuke.toNode(topnode_name)
-    cam['near'].clearAnimated()
-    cam['far'].clearAnimated()
-    cam['near'].setValue(0.01)
-    cam['far'].setValue(10000)
-
+    # Changing reference frames must not clear the source camera's clip animation.
+    n.end()
     ss=n['scene'].value()
     n.begin()
 
@@ -127,20 +119,44 @@ def happy():
         n['goGroup'].clearFlag(1)
 
 def go():
-    import nuke
-    axisCase = 0
-    a=nuke.thisNode()
-    C2Tgroup = nuke.thisNode()
+    group = nuke.thisNode()
+    if group.input(0) is None or group.input(1) is None:
+        nuke.message("Connect footage and a camera before calculating the track.")
+        return
+    if group["extraHelper"].value() in (3, 4) and group.input(2) is None:
+        nuke.message("Connect a Card or Axis to Extra.")
+        return
+
+    switch = group.node("Switch")["which"]
+    previous = switch.toScript()
+    temporary = []
+    with nuke.root():
+        try:
+            _project(group, temporary)
+        except Exception:
+            switch.fromScript(previous)
+            raise
+        finally:
+            # Only helpers made for this calculation belong to us.
+            for helper in reversed(temporary):
+                nuke.delete(helper)
+
+
+def _project(a, temporary):
+    C2Tgroup = a
+
+    def helper(factory, **options):
+        created = factory(**options)
+        temporary.append(created)
+        return created
 
     #check if camera has animation and if yes collect first and last frame of it
     with nuke.Root():
         try:
             n = a.input(1)
-            topnode_name = nuke.tcl("full_name [topnode %s]" % n.name()) 
+            topnode_name = nuke.tcl("full_name [topnode %s]" % n.fullName())
             topnode = nuke.toNode(topnode_name)
             n = topnode
-            f,l=[],[]
-            print (topnode.name())
             tr = n['translate'].getKeyList()
             first_frame_v = min(tr)
             last_frame_v = max(tr)
@@ -149,52 +165,34 @@ def go():
             last_frame_v = int(nuke.toNode('root')['last_frame'].value())
 
 
-        if a['S'].value() == 1:   
-            a['Stabilize'].execute()
+    mode = a['extraHelper'].value()
+    source = a.input(2) if mode in (3, 4) else None
+    panel = nuke.Panel("C2T")
+    panel.addSingleLineInput("label:", source["label"].value() if mode == 3 else "")
+    panel.addSingleLineInput("firstFrame:", str(int(first_frame_v)))
+    panel.addSingleLineInput("lastFrame:", str(int(last_frame_v)))
+    panel.addSingleLineInput("ref frame:", str(nuke.frame()))
+    if not panel.show():
+        return
+    first = int(panel.value("firstFrame:"))
+    last = int(panel.value("lastFrame:"))
+    ref = int(panel.value("ref frame:"))
+    if first > last:
+        raise ValueError("First frame must not exceed last frame")
+    if not first <= ref <= last:
+        ref = first
+    label = panel.value("label:")
+    x, y = a.xpos(), a.ypos()
+    with a:
+        perspective = nuke.toNode("Perspective")
+        nuke.toNode("Switch")['which'].setValue(1)
 
-
-
-    a.begin()
-    x=int(a['xpos'].value())
-    y=int(a['ypos'].value())
-    p = nuke.toNode("Perspective")
-    t=p['translate'].value()
-    r=p['rotate'].value()
-    s=p['scaling'].value()
-    us=p['uniform_scale'].value()
-    nuke.toNode("Switch")['which'].setValue(1)
-    a.end()
-
-
-    for node in nuke.allNodes():
-        node.setSelected(False)
-    try:    
-        a.input(1).setSelected(True)
-    except:
-        nuke.message("please connect your Camera")
-    try:
-        a.input(0).setSelected(True)
-    except:
-        nuke.message("please connect your footage to BG input")
-
-    #Card case
-    if a['extraHelper'].value()==3:
-        crd = a.input(2)
-        crd.setSelected(True)
-        crd.setXYpos(x,y+50)
-        axisCase = 2
-        
-    #Axises case
-    elif a['extraHelper'].value()==4:
-        axisCase = 1
-        
+    n = helper(nuke.nodes.Card2)
+    n.setXYpos(x, y + 100)
+    if mode == 4:
         import math
-        import nuke
-        
-        axisNode = a.input(2)
-        nuke.thisGroup().end()
+        axisNode = source
         m = nuke.math.Matrix4()
-        n = nuke.nodes.Card2()
         n['scaling'].setExpression('curve')
         n['rotate'].setExpression('curve')
         n['translate'].setExpression('curve')
@@ -205,129 +203,49 @@ def go():
         rotate_anim = n['rotate'].animations()
         translate_anim = n['translate'].animations()
         
-        for i in range(int(first_frame_v), int(last_frame_v+1)):
+        for i in range(first, last + 1):
             k = axisNode['world_matrix']
             k_time_aware = axisNode['world_matrix'].getValueAt(i)
             for y in range(k.height()):
                 for x in range(k.width()):
                     m[x+(y*k.width())] = k_time_aware[y + k.width()*x]
         
-                transM =nuke.math.Matrix4(m)
-                transM.translationOnly()
-                rotM = nuke.math.Matrix4(m)
-                rotM.rotationOnly()
-                scaleM = nuke.math.Matrix4(m)
-                scaleM.scaleOnly()
-                scale = (scaleM.xAxis().x, scaleM.yAxis().y, scaleM.zAxis().z)
-                rot = rotM.rotationsZXY()
-                rotDegrees = ( math.degrees(rot[0]), math.degrees(rot[1]), math.degrees(rot[2]) )
-                trans = (transM[12], transM[13], transM[14])
-                for s in range(3):
-                    scale_anim[s].setKey(i, scale[s])
-                    rotate_anim[s].setKey(i, rotDegrees[s])
-                    translate_anim[s].setKey(i, trans[s])
-        a.input(1).setSelected(True)
-        a.input(0).setSelected(True) 
-        n.setSelected(True)
-        a.setInput(2,n)
-                
-    #Deep input case         
+            transM =nuke.math.Matrix4(m)
+            transM.translationOnly()
+            rotM = nuke.math.Matrix4(m)
+            rotM.rotationOnly()
+            scaleM = nuke.math.Matrix4(m)
+            scaleM.scaleOnly()
+            scale = (scaleM.xAxis().x, scaleM.yAxis().y, scaleM.zAxis().z)
+            rot = rotM.rotationsZXY()
+            rotDegrees = ( math.degrees(rot[0]), math.degrees(rot[1]), math.degrees(rot[2]) )
+            trans = (transM[12], transM[13], transM[14])
+            for s in range(3):
+                scale_anim[s].setKey(i, scale[s])
+                rotate_anim[s].setKey(i, rotDegrees[s])
+                translate_anim[s].setKey(i, trans[s])
     else:
-        n = nuke.nodes.Card2()
-        n.setXYpos(x,y+100)
-        n['translate'].setValue(t)
-        n['rotate'].setValue(r)
-        n['scaling'].setValue(s)
-        n['uniform_scale'].setValue(us)
-        n.setSelected(True)
-
-    with nuke.Root():
-        try:
-            import thread, threading, time, nuke, math, nukescripts
-        except:
-            import _thread, threading, time, nuke, math, nukescripts
-        def execRC(first,last):
-            runMe = True
-            while runMe == True:
-                nuke.execute('r1',first,last)  
-                nuke.execute('r2',first,last) 
-                nuke.execute('r3',first,last) 
-                nuke.execute('r4',first,last) 
-                stop_event.set()
-                runMe = False
-                break
-
-        def getCamera():
-            n = a.input(1) 
-            topnode_name = nuke.tcl("full_name [topnode %s]" % n.name()) 
-            topnode = nuke.toNode(topnode_name)
-            cam = topnode
-            return cam
-
-        def BGdetect():
-            for n in nuke.selectedNodes():
-                if 'xform_order' not in n.knobs():
-                    Name = n.name()
-                    Width = n.width()
-                    Height = n.height()
-                    Aspect = n.pixelAspect()
-                    form = str(Width)+" "+str(Height)+" "+str(Aspect)
-                    bg = nuke.nodes.Constant(postage_stamp = False)
-                    bg['format'].setValue(nuke.addFormat(form))
-                    return bg
-
-        def C2T(dialog):
-
-
-            #card
-            card = None
-            for n in nuke.selectedNodes():
-                if "Card" in n.Class() or "Axis" in n.Class():
-                    card = n
-                    break
-            if card == None:
-                nuke.message('no card selected?')
-                return
-
-            # initialize tool values for auto-creation
-            label = card['label'].value()
-            ref = int(nuke.frame())
-            first = first_frame_v
-            last = last_frame_v
-            bg = BGdetect() 
-            cam = getCamera()
-            rootAspect = nuke.Root()['format'].value().pixelAspect()
-            x = card.xpos() 
-            y = card.ypos()
-            
-            bg.setXYpos(x,y+50)
-            
-            if dialog == True:
-                #panel
-                panel = nuke.Panel("C2T")
-                panel.addSingleLineInput("label:", card['label'].value())
-                panel.addSingleLineInput("firstFrame:", str(first))
-                panel.addSingleLineInput("lastFrame:", str(last))
-                panel.addSingleLineInput("ref frame:", str(ref))
-                if panel.show():
-                    first = int(panel.value("firstFrame:"))
-                    last = int(panel.value("lastFrame:"))
-                    ref = int(panel.value("ref frame:"))
-                    if ref>last or ref<first:
-                        ref = first
-                    label = panel.value("label:")
-
-                else:
-                    nuke.message('canceled')
-                    nuke.delete(bg) # clean the mess up
-                    return
+        # Keep the connected Card intact, even when Card output is disabled.
+        original = source if mode == 3 else perspective
+        for key in ('translate', 'rotate', 'scaling', 'uniform_scale'):
+            if mode == 3:
+                n[key].fromScript(original[key].toScript())
             else:
-                print ('no dialog, use auto-created input values')
-            
+                n[key].setValue(original[key].value())
+
+    with nuke.root():
+        def C2T(card, first, last, ref, label):
+            cam = nuke.toNode(nuke.tcl("full_name [topnode %s]" % C2Tgroup.input(1).fullName()))
+            footage = C2Tgroup.input(0)
+            bg = helper(nuke.nodes.Constant, postage_stamp=False)
+            bg['format'].setValue(footage.format())
+            rootAspect = nuke.root()['format'].value().pixelAspect()
+            x, y = card.xpos(), card.ypos()
+            bg.setXYpos(x, y + 50)
 
             # create master axis and corner slaves
             
-            aM = nuke.nodes.Axis2(name = 'aM', xform_order = 3, xpos = x, ypos = y+50)
+            aM = helper(nuke.nodes.Axis2, name = 'aM', xform_order = 3, xpos = x, ypos = y+50)
             uscale = card['uniform_scale'].value()
             scalex = card['scaling'].value(0)
             scaley = card['scaling'].value(1)
@@ -344,10 +262,10 @@ def go():
                 
                 
             # slaves
-            a1 = nuke.nodes.Axis2(name = 'a1', xform_order = 1, xpos = x, ypos = y+50)
-            a2 = nuke.nodes.Axis2(name = 'a2', xform_order = 1, xpos = x, ypos = y+50)
-            a3 = nuke.nodes.Axis2(name = 'a3', xform_order = 1, xpos = x, ypos = y+50)
-            a4 = nuke.nodes.Axis2(name = 'a4', xform_order = 1, xpos = x, ypos = y+50)
+            a1 = helper(nuke.nodes.Axis2, name = 'a1', xform_order = 1, xpos = x, ypos = y+50)
+            a2 = helper(nuke.nodes.Axis2, name = 'a2', xform_order = 1, xpos = x, ypos = y+50)
+            a3 = helper(nuke.nodes.Axis2, name = 'a3', xform_order = 1, xpos = x, ypos = y+50)
+            a4 = helper(nuke.nodes.Axis2, name = 'a4', xform_order = 1, xpos = x, ypos = y+50)
             
             a1['translate'].setValue([-0.5*uscale*scalex,rootAspect*-0.5*uscale*scaley,0])
             a2['translate'].setValue([0.5*uscale*scalex,rootAspect*-0.5*uscale*scaley,0])
@@ -360,10 +278,10 @@ def go():
                 a.setInput(0,aM)
 
             # reconcile
-            r1 = nuke.nodes.Reconcile3D(name = 'r1', xpos = x, ypos = y+50)
-            r2 = nuke.nodes.Reconcile3D(name = 'r2', xpos = x, ypos = y+50)
-            r3 = nuke.nodes.Reconcile3D(name = 'r3', xpos = x, ypos = y+50)
-            r4 = nuke.nodes.Reconcile3D(name = 'r4', xpos = x, ypos = y+50)
+            r1 = helper(nuke.nodes.Reconcile3D, name = 'r1', xpos = x, ypos = y+50)
+            r2 = helper(nuke.nodes.Reconcile3D, name = 'r2', xpos = x, ypos = y+50)
+            r3 = helper(nuke.nodes.Reconcile3D, name = 'r3', xpos = x, ypos = y+50)
+            r4 = helper(nuke.nodes.Reconcile3D, name = 'r4', xpos = x, ypos = y+50)
             
             rL = [r1,r2,r3,r4]
             
@@ -372,12 +290,9 @@ def go():
                 r.setInput(1,cam)
                 r.setInput(0,bg)
                 
-            # run with threading
-            global stop_event 
-            stop_event = threading.Event()
-            threading.Thread(target=execRC, kwargs=dict(first=first,last=last)).start() 
-            while not stop_event.is_set():
-                time.sleep(0.1)
+            # Execute the actual nodes even if r1...r4 were already in use.
+            for reconcile in rL:
+                nuke.execute(reconcile, first, last)
 
             problem = 0
 
@@ -537,7 +452,7 @@ def go():
 
             # corner pin normal or NST_CProject
             try :
-                cp = nuke.nodes.NST_CProject(xpos = x+110, ypos = y)
+                cp = helper(nuke.nodes.NST_CProject, xpos = x+110, ypos = y)
                 cp['camera'].setValue(cam.name())
                 cp['translate'].setValue(card['translate'].value())
                 cp['rotation'].setValue(card['rotate'].value())
@@ -545,7 +460,7 @@ def go():
                 cp.setName("CP_"+label)
                 cp['refFrame'].setValue(ref)
             except:
-                cp = nuke.nodes.CornerPin2D(label = label +' ('+str(ref)+')', xpos = x+110, ypos = y)  
+                cp = helper(nuke.nodes.CornerPin2D, label = label +' ('+str(ref)+')', xpos = x+110, ypos = y)
             cp['to1'].copyAnimations(r1['output'].animations())
             cp['to2'].copyAnimations(r2['output'].animations())
             cp['to3'].copyAnimations(r3['output'].animations())
@@ -557,25 +472,26 @@ def go():
 
             #transform normal or NST_TProject
             try:
-                tr = nuke.nodes.NST_TProject(xpos = x+330, ypos = y)
+                tr = helper(nuke.nodes.NST_TProject, xpos = x+330, ypos = y)
                 tr.setName("TP_"+label)
                 tr['translate'].setAnimated() 
             except:
-                tr = nuke.nodes.Transform(label = label+' transform ('+str(ref)+')',xpos = x+330, ypos = y)
+                tr = helper(nuke.nodes.Transform, label = label+' transform ('+str(ref)+')',xpos = x+330, ypos = y)
                 tr['translate'].setAnimated()
 
 
             # corner pin matrix & roto & transform  
             if C2Tgroup["Matrix"].value() == True or C2Tgroup["Roto"].value() == True or C2Tgroup["Transform"].value() == True:
-                cpm = nuke.nodes.CornerPin2D(label = label+' matrix ('+str(ref)+')', xpos = x+440, ypos = y)   
+                cpm = helper(nuke.nodes.CornerPin2D, label = label+' matrix ('+str(ref)+')', xpos = x+440, ypos = y)
                 cpm['transform_matrix'].setAnimated()
 
 
 
-                roto = nuke.nodes.Roto( xpos = x+220, ypos = y) 
+                roto = helper(nuke.nodes.Roto, xpos = x+220, ypos = y)
                 roto.setName(roto['name'].value().replace('Roto','R')+"_"+label)
                 roto_transform = roto['curves'].rootLayer.getTransform() # transform of root layer in roto
-                nuke.show(roto)
+                if nuke.GUI:
+                    nuke.show(roto)
 
                 projectionMatrixTo = nuke.math.Matrix4()
                 projectionMatrixFrom = nuke.math.Matrix4()
@@ -624,51 +540,21 @@ def go():
 
                     frame = frame + 1
                 roto['curves'].changed()
-                if C2Tgroup["Matrix"].value() == False:
-                    nuke.delete(cpm)  
-                if C2Tgroup["Roto"].value() == False:
-                    nuke.delete(roto) 
-                if C2Tgroup["Transform"].value() == False:
-                    nuke.delete(tr) 
+                if C2Tgroup["Matrix"].value():
+                    temporary.remove(cpm)
+                if C2Tgroup["Roto"].value():
+                    temporary.remove(roto)
+            if C2Tgroup["Transform"].value():
+                temporary.remove(tr)
+            if C2Tgroup["CornerPin"].value():
+                temporary.remove(cp)
+            if C2Tgroup["Card_1"].value():
+                card["label"].setValue(label)
+                temporary.remove(card)
 
-            # check for turnover
-            k = cp['to1']
-            vals = []
-            valSort =[]
-            for i in range(first,last+1):
-                vals.append(k.valueAt(i,0))
-                valSort.append(k.valueAt(i,0))
-            valSort.sort()
-            minVal = valSort[0]
-            maxVal = valSort[-1]
-
-
-            #clean up
-            rmL = [r1,r2,r3,r4,a1,a2,a3,a4,aM,bg]
-            for i in rmL:
-                nuke.delete(i)
-            #nuke.delete(bg)
-            if axisCase ==1:
-                C2Tgroup.setInput(2,axisNode)
-                card['label'].setValue(label)
-            elif axisCase == 2:#card case
-                C2Tgroup.setInput(2,None)
-                card.setInput(0,None)
-            card['label'].setValue(label)
-
-            if C2Tgroup["CornerPin"].value() == False:
-                nuke.delete(cp)            
-            if C2Tgroup["Card_1"].value() == False:
-                nuke.delete(card)   
-            if dialog == False:
-                roto.setXYpos(x+100,y)
-                #remove all non roto nodes
-                nuke.delete(cp)
-                nuke.delete(cpm)
-            print ('C2T done.!!!!!')
-
-
-        C2T(True)
+        C2T(n, first, last, ref, label)
+        if a['S'].value() == 1:
+            a['Stabilize'].execute()
 
 
 def objectOnly():

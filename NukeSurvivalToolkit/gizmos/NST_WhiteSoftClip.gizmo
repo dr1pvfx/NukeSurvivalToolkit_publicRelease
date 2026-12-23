@@ -26,7 +26,7 @@ Group {
  addUserKnob {20 info l Info}
  addUserKnob {26 creator l Creator: T "<b><big>Tony Lyons"}
  addUserKnob {26 desc l Description t "Soft clips white point so that it does not exceed the maximum value.  \n\nAbility to control the soft falloff of whitepoint\n\nShift between preserving luminance and preserving hue\n\n" T WhiteSoftClip}
- addUserKnob {26 ver l Version: T v05}
+ addUserKnob {26 ver l Version: T v06}
 }
  Input {
   inputs 0
@@ -150,7 +150,7 @@ push $Nc6845ce0
  }
  Group {
   name BlacksMatch2
-  knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\nif k.name() == \"inputChange\":\n    nsd = nuke.toNode(\"SwitchDefault\")\n    n\[\"default_black\"].setEnabled(nsd\[\"which\"].getValue()==1)"
+  knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\nif nuke.GUI and k.name() in (\"inputChange\", \"showPanel\"):\n    nsd = nuke.toNode(\"SwitchDefault\")\n    n\[\"default_black\"].setEnabled(nsd\[\"which\"].getValue()==1)"
   tile_color 0xff
   label "<font color=lightgray><small>Fall Off: \[value soft]\nColor Mult: \[value aboveBase]"
   note_font "Helvetica Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold"
@@ -587,7 +587,7 @@ push $Nc683a0b0
  }
  Group {
   name BlacksMatch
-  knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\nif k.name() == \"inputChange\":\n    nsd = nuke.toNode(\"SwitchDefault\")\n    n\[\"default_black\"].setEnabled(nsd\[\"which\"].getValue()==1)"
+  knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\nif nuke.GUI and k.name() in (\"inputChange\", \"showPanel\"):\n    nsd = nuke.toNode(\"SwitchDefault\")\n    n\[\"default_black\"].setEnabled(nsd\[\"which\"].getValue()==1)"
   tile_color 0xff
   label "<font color=lightgray><small>Fall Off: \[value soft]\nColor Mult: \[value aboveBase]"
   note_font "Helvetica Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold Bold"

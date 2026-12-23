@@ -1,7 +1,7 @@
 Group {
  name iMorph
- help "iMorph v1.0 by adrianpueyo\n\nBlinkscript-accelerated morph between two inputs based on the vectors calculated by a VectorGenerator, with an optional input mask to drive the morph amount. Useful to create morphing transitions between two plates.\n\nMorphing method based on the awesome MorphDissolve from Erwan Leroy. Tool concept and fun developed with Tony Lyons.\n\nadrianpueyo.com, 2020"
- knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\nkn = k.name()\nif kn == \"inputChange\":\n    n\[\"morph\"].setEnabled(not n.input(2))\n    "
+ help "iMorph v1.1 by adrianpueyo\n\nBlinkscript-accelerated morph between two inputs based on the vectors calculated by a VectorGenerator, with an optional input mask to drive the morph amount. Useful to create morphing transitions between two plates.\n\nMorphing method based on the awesome MorphDissolve from Erwan Leroy. Tool concept and fun developed with Tony Lyons.\n\nadrianpueyo.com, 2020"
+ knobChanged "try:\n    nuke.thisNode().name()\nexcept ValueError as exc:\n    # Nuke 17 sends inputChange while destroying an already detached node.\n    if 'not attached to a node' not in str(exc):\n        raise\nelse:\n    n = nuke.thisNode()\n    k = nuke.thisKnob()\n    kn = k.name()\n    if kn == \"inputChange\":\n        n\[\"morph\"].setEnabled(not n.input(2))\n    "
  tile_color 0x890074ff
  note_font "Bitstream Vera Sans Bold"
  selected true
@@ -21,7 +21,7 @@ Group {
  vectorDetailReg 0.3
  addUserKnob {7 strengthReg l Strength R 0 1.5}
  strengthReg 1.5
- addUserKnob {26 version_author l " " t "iMorph v1.0\n2020" T "<span style=\"color:#666\"><br/><b>iMorph v1.0</b> - <a href=\"http://www.adrianpueyo.com\" style=\"color:#666;text-decoration: none;\">adrianpueyo.com</a>, 2020</span>"}
+ addUserKnob {26 version_author l " " t "iMorph v1.1\n2020" T "<span style=\"color:#666\"><br/><b>iMorph v1.1</b> - <a href=\"http://www.adrianpueyo.com\" style=\"color:#666;text-decoration: none;\">adrianpueyo.com</a>, 2020</span>"}
 }
  Input {
   inputs 0

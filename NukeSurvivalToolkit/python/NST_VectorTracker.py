@@ -1,27 +1,22 @@
-'''
-VectorTracker v1.0 by Jorrit Schulte
+"""VectorTracker v1.1 by Jorrit Schulte. NST Python 3 callbacks."""
+import re
 
-Add this to menu.py:
-nuke.load('VectorTracker.py')
-nuke.menu("Nodes").addCommand('user/VectorTracker', "nuke.createNode('VectorTracker.gizmo')")
-'''
+import nuke
+
 
 def allScriptNodes():
-    #collect all nodes in the root node graph
-    nodes = nuke.allNodes()
-    groups = [node for node in nodes if node.Class() == 'Group' ]
+    return nuke.allNodes(group=nuke.root(), recurseGroups=True)
 
-    #first collect groups inside groups
-    for group in groups:
-        for i in group.nodes():
-            if i.Class() == 'Group':
-                groups.append(i)
-    #then append nodes inside groups to the nodes list
-    for group in groups:
-        for node in group.nodes():
-            nodes.append(node)
-    #return all nodes on all levels
-    return nodes
+
+def track_range(text):
+    """Parse signed frame endpoints without splitting a minus sign."""
+    match = re.fullmatch(r"\s*(-?\d+)\s*(?:-\s*(-?\d+))?\s*", text)
+    if not match:
+        nuke.critical("Invalid frame range")
+        return
+    first, last = match.groups()
+    J_VTT_Track(int(first), int(last or first))
+
 
 def J_VTT_Track(first, last, pb = True):
     node = nuke.thisNode()
@@ -35,7 +30,7 @@ def J_VTT_Track(first, last, pb = True):
 
     #check vector type
     if vectors is not None:
-        layers = list( set([channel.split('.')[0] for channel in vectors.channels()]) )
+        layers = {channel.partition('.')[0] for channel in vectors.channels()}
     else:
         layers = []
 
@@ -105,7 +100,7 @@ def J_VTT_Track(first, last, pb = True):
             if frame != last and pb:
                 count += 1
                 task.setMessage("sampling frame " + str(frame) + ' (frame ' + str(count) +' of ' + str(totalFrames) + ')')
-                task.setProgress(count*100/totalFrames)
+                task.setProgress(count * 100 // totalFrames)
 
             #execute for each tracker
             for i, tracker in enumerate(trackers):
@@ -143,19 +138,19 @@ def J_VTT_AddTracker():
     name = 'tracker' + str(trackerCount)
 
     #enable knob
-    enableKnob = nuke.nuke.Boolean_Knob('enable_' + name, '')
+    enableKnob = nuke.Boolean_Knob('enable_' + name, '')
     enableKnob.setValue(True)
     enableKnob.setFlag(nuke.STARTLINE)
     enableKnob.setTooltip('Enable this tracker for tracking')
     node.addKnob( enableKnob )
 
     #position knob
-    posKnob = nuke.nuke.XY_Knob(name, name)
+    posKnob = nuke.XY_Knob(name, name)
     posKnob.clearFlag(nuke.STARTLINE)
     node.addKnob( posKnob )
 
     #area size knob
-    areaKnob = nuke.nuke.WH_Knob('sampleArea_' + name, 'area')
+    areaKnob = nuke.WH_Knob('sampleArea_' + name, 'area')
     areaKnob.setValue(1)
     areaKnob.setRange(1,50)
     areaKnob.clearFlag(nuke.STARTLINE)
@@ -197,7 +192,6 @@ def J_VTT_Export():
         trackerNode = nuke.nodes.Tracker4()
         trackerNode['xpos'].setValue(node['xpos'].value()+100)
         trackerNode['ypos'].setValue(node['ypos'].value()+50)
-        trackerNode.showControlPanel()
 
         #define tracks container knob
         container = trackerNode['tracks']
@@ -205,50 +199,39 @@ def J_VTT_Export():
         #collect existing trackers
         trackers = [i.name() for i in node.allKnobs() if i.Class() == 'XY_Knob' and 'tracker' in i.name()]
 
-        #copy keyframes for each tracker
+        # The add_track button is a GUI action and does nothing in terminal Nuke.
+        # Use the empty Tracker4 table's actual column definitions. Never call
+        # setAnimated on the table (Nuke 17.1v2 can crash on an empty row).
+        header = container.toScript()
+        prefix, count = re.subn(r"^\{\s*1\s+31\s+0\s*\}", "{ 1 31 %d }" % len(trackers), header)
+        prefix, body = re.subn(r"\{\s*\}\s*$", "", prefix)
+        if count != 1 or body != 1:
+            nuke.delete(trackerNode)
+            raise RuntimeError("Unexpected Tracker4 table format")
+        rows = []
         for i, tracker in enumerate(trackers):
-            #add tracker to container
-            trackerNode['add_track'].execute()
-
-            #remove auto made keys
-            for inx in [0,2,3,4,5,9]:
-                container.removeKey(i*31 + inx)
-            container.setValue(False, i*31 + 6)
-
-            #define some stuff
-            trackerKnob = node[tracker].value()
-            tracker = node[tracker]
-
-            #set keys for x and y curves
-            for curve in [0,1]:
-                animcheck = tracker.animation(0+curve) is not None
-
-                #set value if there is no animation
-                if not animcheck:
-                    container.setValue(trackerKnob[0+curve], i*31 + 2+curve)
-
-                #if there are keyframes on original tracker knob
-                if animcheck:
-                    #set x y knobs animated
-                    container.setAnimated(i*31 + 2+curve)
-
-                    #find frame numbers of first and last keyframe
-                    keys = tracker.animation(0+curve).keys()
-                    first = int(keys[0].x)
-                    last = int(keys[len(keys)-1].x)
-
-                    #set value at each frame
-                    framerange = range(first, last+1)
-                    for frame in framerange:
-                        #check if current frame is tracked before setting key
-                        if tracker.isKeyAt(frame):
-                            pos = tracker.getValueAt(frame)
-                            #set key
-                            container.setValueAt(pos[0+curve],frame,i*31+2+curve)
-
-                    #remove key at frame 0 if not used
-                    if 0 not in framerange:
-                        container.removeKeyAt(0,i*31 + 2+curve)
+            position = node[tracker]
+            coords = []
+            for axis in (0, 1):
+                animation = position.animation(axis)
+                keys = animation.keys() if animation is not None else []
+                if position.hasExpression(axis) or keys:
+                    if position.hasExpression(axis):
+                        times = range(nuke.root().firstFrame(), nuke.root().lastFrame() + 1)
+                    else:
+                        times = (key.x for key in keys)
+                    data = " ".join(f"x{t!r} {position.valueAt(t, axis)!r}" for t in times)
+                    coords.append("{curve " + data + "}")
+                else:
+                    coords.append("{%r}" % position.value(axis))
+            # Offsets, TRS switches, error, pattern/search boxes, key flags.
+            values = ("{0} {0} 0 0 0 {0} 1 0 -32 -32 32 32 -22 -22 22 22 "
+                      + " ".join(["{0}"] * 11))
+            rows.append('{ {1} "track %d" %s %s }' % (i + 1, " ".join(coords), values))
+        if rows:
+            container.fromScript(prefix + "{\n" + "\n".join(rows) + "\n}")
+        if nuke.GUI:
+            trackerNode.showControlPanel()
 
         #reselect nodes
         trackerNode['selected'].setValue(False)

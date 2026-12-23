@@ -5,6 +5,27 @@ All notable changes to the Nuke Survival Toolkit are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.1] - Nuke 17.1v2 compatibility fork
+
+[Every gizmo and script, including unchanged files](docs/TOOLS.md) · [Reproduce the checks](docs/TESTING.md)
+
+### Fixed
+
+- Make the toolkit available during terminal script loading through `init.py`. Quote script paths safely in toolbar commands and keep older VectorTracker callback names available.
+- Repair Python 3 callbacks, legacy author links, missing channel declarations and the X_Aton demo’s Windows font and obsolete GPU setting.
+- Preserve artist inputs and restore interrupted bakes. Correct Tracker4 export, repeated ID extraction, apDespill channel selection and detached-node callbacks.
+- Keep the original gradient and StickIt helper sources intact. Adapt their UI updates and Python APIs in `NST_compat.py`.
+
+### Optimized
+
+- Avoid repeated evaluation in DeepSampleCount, redundant PlanarProjection calculations, busy waiting in bake commands and unnecessary gradient-curve writes.
+- Scope control refreshes and generated-node cleanup to the affected parts of the graph.
+
+### Tested
+
+- Run every shipped tool on Nuke 17.1v2. Preserve existing file and class names. Bump displayed versions on changed tools where available. Leave Nuke serialization versions and unchanged tools alone.
+- Record the missing UV demo geometry, non-deterministic samples and scope of GUI coverage in the test notes.
+
 ## [2.2.0] - 2026-03-19
 
 ### Added

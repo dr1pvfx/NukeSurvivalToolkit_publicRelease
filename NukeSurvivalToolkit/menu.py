@@ -13,13 +13,6 @@ from pathlib import Path
 
 ############################################################################################################
 
-# Add PluginPaths to tools and icons
-nuke.pluginAddPath('./gizmos')
-nuke.pluginAddPath('./python')
-nuke.pluginAddPath('./icons')
-nuke.pluginAddPath('./images')
-nuke.pluginAddPath('./nk_files')
-
 # Import some helpful functions for the NST
 import NST_helper
 
@@ -105,69 +98,69 @@ if LOAD_EXPRESSION_MENU:
     expressionMenu.addMenu('3D and Deep', icon=icon_path("expr_06.png"))
 
     #CREATIONS
-    expressionMenu.addCommand('Creations/Random/Random Colors', f'nuke.nodePaste("{nk_path("Random_colors.nk")}")')
-    expressionMenu.addCommand('Creations/Random/Random every Frame', f'nuke.nodePaste("{nk_path("Random_every_frame.nk")}")')
-    expressionMenu.addCommand('Creations/Random/Random every Pixel', f'nuke.nodePaste("{nk_path("Random_every_pixel.nk")}")')
-    #expressionMenu.addCommand('Creations/Noise/Noise', f'nuke.nodePaste("{nk_path("Noise.nk")}")')
-    #expressionMenu.addCommand('Creations/Noise/fBm', f'nuke.nodePaste("{nk_path("fBm.nk")}")')
-    #expressionMenu.addCommand('Creations/Noise/Turbulence', f'nuke.nodePaste("{nk_path("turbulence.nk")}")')
-    expressionMenu.addCommand('Creations/lines vertical', f'nuke.nodePaste("{nk_path("Lines_Vertical.nk")}")')
-    expressionMenu.addCommand('Creations/lines horizontal', f'nuke.nodePaste("{nk_path("Lines_Horizontal.nk")}")')
-    expressionMenu.addCommand('Creations/lines vertical animated', f'nuke.nodePaste("{nk_path("Lines_Vertical_Animated.nk")}")')
-    expressionMenu.addCommand('Creations/lines horizontal animated', f'nuke.nodePaste("{nk_path("Lines_Horizontal_Animated.nk")}")')
-    expressionMenu.addCommand('Creations/circles', f'nuke.nodePaste("{nk_path("circles.nk")}")')
-    expressionMenu.addCommand('Creations/circles user', f'nuke.nodePaste("{nk_path("circles_user.nk")}")')
-    expressionMenu.addCommand('Creations/points', f'nuke.nodePaste("{nk_path("points.nk")}")')
-    expressionMenu.addCommand('Creations/points advanced', f'nuke.nodePaste("{nk_path("points_advanced.nk")}")')
-    expressionMenu.addCommand('Creations/bricks', f'nuke.nodePaste("{nk_path("bricks.nk")}")')
-    expressionMenu.addCommand('Creations/gradient horizontal', f'nuke.nodePaste("{nk_path("gradient_horizontal.nk")}")')
-    expressionMenu.addCommand('Creations/gradient horizontal invert', f'nuke.nodePaste("{nk_path("gradient_horizontal_invert.nk")}")')
-    expressionMenu.addCommand('Creations/gradient vertical', f'nuke.nodePaste("{nk_path("gradient_vertical.nk")}")')
-    expressionMenu.addCommand('Creations/gradient vertical invert', f'nuke.nodePaste("{nk_path("gradient_vertical_invert.nk")}")')
-    expressionMenu.addCommand('Creations/gradient 4 corners', f'nuke.nodePaste("{nk_path("GradientCorner.nk")}")')
-    expressionMenu.addCommand('Creations/radial', f'nuke.nodePaste("{nk_path("radial.nk")}")')
-    expressionMenu.addCommand('Creations/radial gradient', f'nuke.nodePaste("{nk_path("radial_gradient.nk")}")')
-    expressionMenu.addCommand('Creations/radial rays', f'nuke.nodePaste("{nk_path("radial_rays.nk")}")')
-    expressionMenu.addCommand('Creations/Trunc', f'nuke.nodePaste("{nk_path("Trunc.nk")}")')
+    expressionMenu.addCommand('Creations/Random/Random Colors', f'nuke.nodePaste({nk_path("Random_colors.nk")!r})')
+    expressionMenu.addCommand('Creations/Random/Random every Frame', f'nuke.nodePaste({nk_path("Random_every_frame.nk")!r})')
+    expressionMenu.addCommand('Creations/Random/Random every Pixel', f'nuke.nodePaste({nk_path("Random_every_pixel.nk")!r})')
+    #expressionMenu.addCommand('Creations/Noise/Noise', f'nuke.nodePaste({nk_path("Noise.nk")!r})')
+    #expressionMenu.addCommand('Creations/Noise/fBm', f'nuke.nodePaste({nk_path("fBm.nk")!r})')
+    #expressionMenu.addCommand('Creations/Noise/Turbulence', f'nuke.nodePaste({nk_path("turbulence.nk")!r})')
+    expressionMenu.addCommand('Creations/lines vertical', f'nuke.nodePaste({nk_path("Lines_Vertical.nk")!r})')
+    expressionMenu.addCommand('Creations/lines horizontal', f'nuke.nodePaste({nk_path("Lines_Horizontal.nk")!r})')
+    expressionMenu.addCommand('Creations/lines vertical animated', f'nuke.nodePaste({nk_path("Lines_Vertical_Animated.nk")!r})')
+    expressionMenu.addCommand('Creations/lines horizontal animated', f'nuke.nodePaste({nk_path("Lines_Horizontal_Animated.nk")!r})')
+    expressionMenu.addCommand('Creations/circles', f'nuke.nodePaste({nk_path("circles.nk")!r})')
+    expressionMenu.addCommand('Creations/circles user', f'nuke.nodePaste({nk_path("circles_user.nk")!r})')
+    expressionMenu.addCommand('Creations/points', f'nuke.nodePaste({nk_path("points.nk")!r})')
+    expressionMenu.addCommand('Creations/points advanced', f'nuke.nodePaste({nk_path("points_advanced.nk")!r})')
+    expressionMenu.addCommand('Creations/bricks', f'nuke.nodePaste({nk_path("bricks.nk")!r})')
+    expressionMenu.addCommand('Creations/gradient horizontal', f'nuke.nodePaste({nk_path("gradient_horizontal.nk")!r})')
+    expressionMenu.addCommand('Creations/gradient horizontal invert', f'nuke.nodePaste({nk_path("gradient_horizontal_invert.nk")!r})')
+    expressionMenu.addCommand('Creations/gradient vertical', f'nuke.nodePaste({nk_path("gradient_vertical.nk")!r})')
+    expressionMenu.addCommand('Creations/gradient vertical invert', f'nuke.nodePaste({nk_path("gradient_vertical_invert.nk")!r})')
+    expressionMenu.addCommand('Creations/gradient 4 corners', f'nuke.nodePaste({nk_path("GradientCorner.nk")!r})')
+    expressionMenu.addCommand('Creations/radial', f'nuke.nodePaste({nk_path("radial.nk")!r})')
+    expressionMenu.addCommand('Creations/radial gradient', f'nuke.nodePaste({nk_path("radial_gradient.nk")!r})')
+    expressionMenu.addCommand('Creations/radial rays', f'nuke.nodePaste({nk_path("radial_rays.nk")!r})')
+    expressionMenu.addCommand('Creations/Trunc', f'nuke.nodePaste({nk_path("Trunc.nk")!r})')
 
     #ALPHA
-    expressionMenu.addCommand('Alpha/alpha binary', f'nuke.nodePaste("{nk_path("alpha_binary.nk")}")')
-    expressionMenu.addCommand('Alpha/alpha comparison', f'nuke.nodePaste("{nk_path("alpha_comparison.nk")}")')
-    expressionMenu.addCommand('Alpha/alpha exists?', f'nuke.nodePaste("{nk_path("alpha_exists.nk")}")')
-    expressionMenu.addCommand('Alpha/alpha sum', f'nuke.nodePaste("{nk_path("alpha_sum.nk")}")')
+    expressionMenu.addCommand('Alpha/alpha binary', f'nuke.nodePaste({nk_path("alpha_binary.nk")!r})')
+    expressionMenu.addCommand('Alpha/alpha comparison', f'nuke.nodePaste({nk_path("alpha_comparison.nk")!r})')
+    expressionMenu.addCommand('Alpha/alpha exists?', f'nuke.nodePaste({nk_path("alpha_exists.nk")!r})')
+    expressionMenu.addCommand('Alpha/alpha sum', f'nuke.nodePaste({nk_path("alpha_sum.nk")!r})')
 
     #PIXEL
-    expressionMenu.addCommand('Pixel/absolute value', f'nuke.nodePaste("{nk_path("abs.nk")}")')
-    expressionMenu.addCommand('Pixel/check negative', f'nuke.nodePaste("{nk_path("check_negative.nk")}")')
-    expressionMenu.addCommand('Pixel/check nan inf pixels', f'nuke.nodePaste("{nk_path("check_nan_inf.nk")}")')
-    expressionMenu.addCommand('Pixel/create nan pixel', f'nuke.nodePaste("{nk_path("create_nan.nk")}")')
-    expressionMenu.addCommand('Pixel/kill nan pixel', f'nuke.nodePaste("{nk_path("kill_nan.nk")}")')
-    expressionMenu.addCommand('Pixel/create inf pixel', f'nuke.nodePaste("{nk_path("create_inf.nk")}")')
-    expressionMenu.addCommand('Pixel/kill inf pixel', f'nuke.nodePaste("{nk_path("kill_inf.nk")}")')
+    expressionMenu.addCommand('Pixel/absolute value', f'nuke.nodePaste({nk_path("abs.nk")!r})')
+    expressionMenu.addCommand('Pixel/check negative', f'nuke.nodePaste({nk_path("check_negative.nk")!r})')
+    expressionMenu.addCommand('Pixel/check nan inf pixels', f'nuke.nodePaste({nk_path("check_nan_inf.nk")!r})')
+    expressionMenu.addCommand('Pixel/create nan pixel', f'nuke.nodePaste({nk_path("create_nan.nk")!r})')
+    expressionMenu.addCommand('Pixel/kill nan pixel', f'nuke.nodePaste({nk_path("kill_nan.nk")!r})')
+    expressionMenu.addCommand('Pixel/create inf pixel', f'nuke.nodePaste({nk_path("create_inf.nk")!r})')
+    expressionMenu.addCommand('Pixel/kill inf pixel', f'nuke.nodePaste({nk_path("kill_inf.nk")!r})')
 
     #TRANSFORM
-    expressionMenu.addCommand('Transform/Coordinates', f'nuke.nodePaste("{nk_path("coordinates.nk")}")')
-    expressionMenu.addCommand('Transform/UV to Vector', f'nuke.nodePaste("{nk_path("UV_to_Vector.nk")}")')
-    expressionMenu.addCommand('Transform/Vector to UV', f'nuke.nodePaste("{nk_path("Vector_to_UV.nk")}")')
-    expressionMenu.addCommand('Transform/transform', f'nuke.nodePaste("{nk_path("transform.nk")}")')
-    expressionMenu.addCommand('Transform/transform advanced', f'nuke.nodePaste("{nk_path("transform_advanced.nk")}")')
-    expressionMenu.addCommand('Transform/twist', f'nuke.nodePaste("{nk_path("twist.nk")}")')
-    expressionMenu.addCommand('Transform/STMap_invert', f'nuke.nodePaste("{nk_path("STMap_invert.nk")}")')
+    expressionMenu.addCommand('Transform/Coordinates', f'nuke.nodePaste({nk_path("coordinates.nk")!r})')
+    expressionMenu.addCommand('Transform/UV to Vector', f'nuke.nodePaste({nk_path("UV_to_Vector.nk")!r})')
+    expressionMenu.addCommand('Transform/Vector to UV', f'nuke.nodePaste({nk_path("Vector_to_UV.nk")!r})')
+    expressionMenu.addCommand('Transform/transform', f'nuke.nodePaste({nk_path("transform.nk")!r})')
+    expressionMenu.addCommand('Transform/transform advanced', f'nuke.nodePaste({nk_path("transform_advanced.nk")!r})')
+    expressionMenu.addCommand('Transform/twist', f'nuke.nodePaste({nk_path("twist.nk")!r})')
+    expressionMenu.addCommand('Transform/STMap_invert', f'nuke.nodePaste({nk_path("STMap_invert.nk")!r})')
 
     #3D and DEEP
-    expressionMenu.addCommand('3D and Deep/Normal Pass - Relight', f'nuke.nodePaste("{nk_path("normalPass_relight.nk")}")')
-    expressionMenu.addCommand('3D and Deep/C4x4', f'nuke.nodePaste("{nk_path("C4x4.nk")}")')
-    expressionMenu.addCommand('3D and Deep/Deep to Depth', f'nuke.nodePaste("{nk_path("deepToDepth.nk")}")')
-    expressionMenu.addCommand('3D and Deep/Depth normalize', f'nuke.nodePaste("{nk_path("depth_normalize.nk")}")')
+    expressionMenu.addCommand('3D and Deep/Normal Pass - Relight', f'nuke.nodePaste({nk_path("normalPass_relight.nk")!r})')
+    expressionMenu.addCommand('3D and Deep/C4x4', f'nuke.nodePaste({nk_path("C4x4.nk")!r})')
+    expressionMenu.addCommand('3D and Deep/Deep to Depth', f'nuke.nodePaste({nk_path("deepToDepth.nk")!r})')
+    expressionMenu.addCommand('3D and Deep/Depth normalize', f'nuke.nodePaste({nk_path("depth_normalize.nk")!r})')
 
     #KEYING and DESPILL
-    expressionMenu.addCommand('Keying and Despill/despill green', f'nuke.nodePaste("{nk_path("despill_green.nk")}")')
-    expressionMenu.addCommand('Keying and Despill/despill green list', f'nuke.nodePaste("{nk_path("despill_green_list.nk")}")')
-    expressionMenu.addCommand('Keying and Despill/despill blue', f'nuke.nodePaste("{nk_path("despill_blue.nk")}")')
-    expressionMenu.addCommand('Keying and Despill/despill blue list', f'nuke.nodePaste("{nk_path("despill_blue_list.nk")}")')
-    expressionMenu.addCommand('Keying and Despill/keying', f'nuke.nodePaste("{nk_path("keying.nk")}")')
-    expressionMenu.addCommand('Keying and Despill/differenceKey', f'nuke.nodePaste("{nk_path("differenceKey.nk")}")')
-    expressionMenu.addCommand('Keying and Despill/IBKGizmo_Expression', f'nuke.nodePaste("{nk_path("IBKGizmo_Expression.nk")}")')
+    expressionMenu.addCommand('Keying and Despill/despill green', f'nuke.nodePaste({nk_path("despill_green.nk")!r})')
+    expressionMenu.addCommand('Keying and Despill/despill green list', f'nuke.nodePaste({nk_path("despill_green_list.nk")!r})')
+    expressionMenu.addCommand('Keying and Despill/despill blue', f'nuke.nodePaste({nk_path("despill_blue.nk")!r})')
+    expressionMenu.addCommand('Keying and Despill/despill blue list', f'nuke.nodePaste({nk_path("despill_blue_list.nk")!r})')
+    expressionMenu.addCommand('Keying and Despill/keying', f'nuke.nodePaste({nk_path("keying.nk")!r})')
+    expressionMenu.addCommand('Keying and Despill/differenceKey', f'nuke.nodePaste({nk_path("differenceKey.nk")!r})')
+    expressionMenu.addCommand('Keying and Despill/IBKGizmo_Expression', f'nuke.nodePaste({nk_path("IBKGizmo_Expression.nk")!r})')
 
     expressionMenu.addSeparator()
 
@@ -193,6 +186,7 @@ drawMenu.addCommand("Silk MHD", f"nuke.createNode('{prefixNST}h_silk')", icon="h
 # Try to add GradientEditor
 try:
     import ColorGradientUi
+    import NST_compat
     drawMenu.addCommand("GradientEditor MHD", f"nuke.createNode('{prefixNST}h_gradienteditor')", icon="h_gradienteditor.png")
 except ImportError as e:
     print(f"Could not load ColorGradientUi from HagbarthTools folder: {e}")
@@ -489,9 +483,13 @@ transformMenu.addCommand('Vectors_to_Degrees EL', f"nuke.createNode('{prefixNST}
 
 # Add VectorTracker python file
 try:
-    nuke.load(f'{prefixNST}VectorTracker.py')
-    transformMenu.addCommand('VectorTracker NKPD', f"nuke.createNode('{prefixNST}VectorTracker.gizmo')", icon = 'vectorTools.png')
-except RuntimeError as e:
+    import NST_VectorTracker
+    # Older saved groups call these globals directly.
+    J_VTT_Track = NST_VectorTracker.J_VTT_Track
+    J_VTT_AddTracker = NST_VectorTracker.J_VTT_AddTracker
+    J_VTT_Export = NST_VectorTracker.J_VTT_Export
+    transformMenu.addCommand('VectorTracker NKPD', f"nuke.createNode('{prefixNST}VectorTracker')", icon = 'vectorTools.png')
+except ImportError as e:
     print(f"Could not load VectorTracker.py: {e}")
     pass
 
@@ -645,7 +643,7 @@ deepMenu.addCommand('DeepFromDepth AG', f"nuke.createNode('{prefixNST}DeepFromDe
 deepMenu.addCommand('DeepRecolorMatte TL', f"nuke.createNode('{prefixNST}DeepRecolorMatte')", icon="DeepRecolor.png")
 
 deepMenu.addSeparator()
-deepMenu.addCommand('Deep Thickness AG', f'nuke.nodePaste("{nk_path("deepThickness.nk")}")')
+deepMenu.addCommand('Deep Thickness AG', f'nuke.nodePaste({nk_path("deepThickness.nk")!r})')
 deepMenu.addCommand('DeepMerge_Advanced BM', f"nuke.createNode('{prefixNST}DeepMerge_Advanced')", icon="DeepMerge.png")
 deepMenu.addCommand('DeepCropSoft NKPD', f"nuke.createNode('{prefixNST}DeepCropSoft')", icon="DeepCrop.png")
 deepMenu.addCommand('DeepKeyMix NKPD', f"nuke.createNode('{prefixNST}DeepKeyMix')", icon="DeepMerge.png")
@@ -679,7 +677,7 @@ PosToolkit.addCommand('PosProjection MJT', f'nuke.createNode("{prefixNST}PosProj
 cgMenu.addSeparator()
 
 cgMenu.addCommand('Noise_3D SPIN', f'nuke.createNode("{prefixNST}Noise3D_spin")', icon='spin_tools.png')
-cgMenu.addCommand('Noise4D MHD', f'nuke.nodePaste("{nk_path("Noise4D.nk", prefix=True)}")', icon='Noise.png')
+cgMenu.addCommand('Noise4D MHD', f'nuke.nodePaste({nk_path("Noise4D.nk", prefix=True)!r})', icon='Noise.png')
 cgMenu.addCommand('Relight_Simple SPIN', f'nuke.createNode("{prefixNST}Relight_Simple")', icon='spin_tools.png')
 cgMenu.addCommand('ReProject_3D SPIN', f'nuke.createNode("{prefixNST}ReProject_3D")', icon='spin_tools.png')
 
@@ -709,7 +707,7 @@ cgMenu.addCommand('P_Noise_Advanced NKPD', f"nuke.createNode('{prefixNST}P_Noise
 cgMenu.addSeparator()
 
 cgMenu.addCommand('LightSwitch TL', f"nuke.createNode('{prefixNST}LightSwitch')", icon="Switch.png")
-cgMenu.addCommand('LightSwitchPuppet TL', f'nuke.nodePaste("{nk_path("LightSwitchPuppet.nk", prefix=True)}")', icon="Switch.png")
+cgMenu.addCommand('LightSwitchPuppet TL', f'nuke.nodePaste({nk_path("LightSwitchPuppet.nk", prefix=True)!r})', icon="Switch.png")
 
 
 ############################################################################################################
@@ -765,17 +763,17 @@ utilitiesMenu.addCommand('Pyclopedia MJT', f'nuke.createNode("{prefixNST}Pyclope
 
 templatesMenu = NST_menu.addMenu('Templates', icon = 'PointsTo3D.png', index = 200)
 
-templatesMenu.addCommand('Advanced Keying Template Stamps TL', f'nuke.nodePaste("{nk_path("AdvancedKeyingTemplate_Stamps.nk", prefix=True)}")', icon="Keyer.png")
-templatesMenu.addCommand('Advanced Keying Template TL', f'nuke.nodePaste("{nk_path("AdvancedKeyingTemplate.nk", prefix=True)}")', icon="Keyer.png")
-templatesMenu.addCommand('STMap Keyer Setup EL', f'nuke.nodePaste("{nk_path("STMap_Keying_Setup.nk", prefix=True)}")', icon="HueKeyer.png")
+templatesMenu.addCommand('Advanced Keying Template Stamps TL', f'nuke.nodePaste({nk_path("AdvancedKeyingTemplate_Stamps.nk", prefix=True)!r})', icon="Keyer.png")
+templatesMenu.addCommand('Advanced Keying Template TL', f'nuke.nodePaste({nk_path("AdvancedKeyingTemplate.nk", prefix=True)!r})', icon="Keyer.png")
+templatesMenu.addCommand('STMap Keyer Setup EL', f'nuke.nodePaste({nk_path("STMap_Keying_Setup.nk", prefix=True)!r})', icon="HueKeyer.png")
 
 templatesMenu.addSeparator()
 
 gizmoDemoMenu = templatesMenu.addMenu("Gizmo Demo Scripts", icon='Group.png')
 
-gizmoDemoMenu.addCommand('WaterLens Demo MJT', f'NST_helper.filepathCreateNode("{nk_path("WaterLens_sampleScript.nk", prefix=True)}")', icon="WaterLens.png")
-gizmoDemoMenu.addCommand('SSMesh Demo MJT', f'nuke.nodePaste("{nk_path("SSMesh_demo.nk", prefix=True)}")', icon="SSMesh.png")
-gizmoDemoMenu.addCommand('UVEditor Demo MJT', f'nuke.nodePaste("{nk_path("UVEditor_demo_clean.nk", prefix=True)}")', icon="UVEditor.png")
-gizmoDemoMenu.addCommand('Sparky Demo DB', f'nuke.nodePaste("{nk_path("SparkyExampleScene.nk", prefix=True)}")', icon="Sparky.png")
-gizmoDemoMenu.addCommand('ParticleLights Demo MHD', f'nuke.nodePaste("{nk_path("ParticleLights_ExampleScript.nk", prefix=True)}")', icon="ToolbarParticles.png")
-gizmoDemoMenu.addCommand("X_Aton Volumetric Demo XM", f'nuke.nodePaste("{nk_path("X_Aton_Examples.nk", prefix=True)}")', icon="X_Aton.png")
+gizmoDemoMenu.addCommand('WaterLens Demo MJT', f'NST_helper.filepathCreateNode({nk_path("WaterLens_sampleScript.nk", prefix=True)!r})', icon="WaterLens.png")
+gizmoDemoMenu.addCommand('SSMesh Demo MJT', f'nuke.nodePaste({nk_path("SSMesh_demo.nk", prefix=True)!r})', icon="SSMesh.png")
+gizmoDemoMenu.addCommand('UVEditor Demo MJT', f'nuke.nodePaste({nk_path("UVEditor_demo_clean.nk", prefix=True)!r})', icon="UVEditor.png")
+gizmoDemoMenu.addCommand('Sparky Demo DB', f'nuke.nodePaste({nk_path("SparkyExampleScene.nk", prefix=True)!r})', icon="Sparky.png")
+gizmoDemoMenu.addCommand('ParticleLights Demo MHD', f'nuke.nodePaste({nk_path("ParticleLights_ExampleScript.nk", prefix=True)!r})', icon="ToolbarParticles.png")
+gizmoDemoMenu.addCommand("X_Aton Volumetric Demo XM", f'nuke.nodePaste({nk_path("X_Aton_Examples.nk", prefix=True)!r})', icon="X_Aton.png")

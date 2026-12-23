@@ -1,7 +1,7 @@
 Group {
  name apEdgeCrush
  help "apEdgeCrush by Adrian Pueyo"
- knobChanged "n=nuke.thisNode()\nk=nuke.thisKnob()\nkn = k.name()\nif kn == \"use_input_channels\":\n    n.knobs()\[\"pattern_channel\"].setEnabled(not bool(k.getValue()))\nelif kn == \"inputChange\":\n    n.knobs()\[\"use_input_channels\"].setEnabled(n.input(1) is not None)\n    n.knobs()\[\"pattern_channel\"].setEnabled(\n            n.input(1) is not None\n            and not bool(n\[\"use_input_channels\"].getValue())\n    )\n"
+ knobChanged "try:\n    nuke.thisNode().name()\nexcept ValueError as exc:\n    # Nuke 17 sends inputChange while destroying an already detached node.\n    if 'not attached to a node' not in str(exc):\n        raise\nelse:\n    n=nuke.thisNode()\n    k=nuke.thisKnob()\n    kn = k.name()\n    if kn == \"use_input_channels\":\n        n.knobs()\[\"pattern_channel\"].setEnabled(not bool(k.getValue()))\n    elif kn == \"inputChange\":\n        n.knobs()\[\"use_input_channels\"].setEnabled(n.input(1) is not None)\n        n.knobs()\[\"pattern_channel\"].setEnabled(\n                n.input(1) is not None\n                and not bool(n\[\"use_input_channels\"].getValue())\n        )"
  tile_color 0x848484ff
  selected true
  addUserKnob {20 apEdgeCrush}
@@ -35,7 +35,7 @@ Group {
  addUserKnob {41 invert_mask l invert -STARTLINE T Merge1.invert_mask}
  addUserKnob {41 fringe -STARTLINE T Merge1.fringe}
  addUserKnob {41 mix T Merge1.mix}
- addUserKnob {26 version_author l " " T "<span style=\"color:#666\"><br/><b>apEdgeCrush v0.5</b> - <a href=\"http://www.adrianpueyo.com\" style=\"color:#666;text-decoration: none;\">adrianpueyo.com</a>, 2017-2023</span>"}
+ addUserKnob {26 version_author l " " T "<span style=\"color:#666\"><br/><b>apEdgeCrush v0.6</b> - <a href=\"http://www.adrianpueyo.com\" style=\"color:#666;text-decoration: none;\">adrianpueyo.com</a>, 2017-2023</span>"}
  addUserKnob {20 Noise}
  addUserKnob {26 noise_info l " " T "<i>(Use this tab if you don't input a pattern)\n "}
  addUserKnob {6 preview_noise l preview +STARTLINE}
