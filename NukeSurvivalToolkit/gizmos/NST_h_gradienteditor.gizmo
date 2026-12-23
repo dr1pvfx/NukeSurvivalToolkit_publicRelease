@@ -3,7 +3,7 @@ Group {
  tile_color 0x4b19ffff
  selected true
  addUserKnob {20 User l Gradient}
- addUserKnob {26 headline l "" +STARTLINE T "<font size=\"6\">GradientEditor</font><font size=\"4\">v0.9</font>\n"}
+ addUserKnob {26 headline l "" +STARTLINE T "<font size=\"6\">GradientEditor</font><font size=\"4\">v0.10</font>\n"}
  addUserKnob {26 headline2 l "" +STARTLINE T "by Mads Hagbarth Damsbo - 2016"}
  addUserKnob {26 devider_header l "<b><font color=#00E0E0>INPUT MAPPING</font><b>"}
  addUserKnob {4 Type M {Input Generator}}
@@ -13,7 +13,7 @@ Group {
  addUserKnob {41 in l From -STARTLINE T Shuffle1.in}
  addUserKnob {6 Invert l Reverse -STARTLINE}
  addUserKnob {26 deviderMain l "<b><font color=#00E0E0>GRADIENT</font><b>"}
- addUserKnob {52 ui l "" +STARTLINE T ColorGradientUi.ColorWheelKnob_GRADIENT() +STARTLINE}
+ addUserKnob {52 ui l "" +STARTLINE T NST_compat.GradientKnob() +STARTLINE}
  addUserKnob {7 input_valueLow l Interval R -1 1}
  addUserKnob {4 lowCont l "" -STARTLINE M {Hold Loop Bounce}}
  lowCont Bounce

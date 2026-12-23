@@ -1,7 +1,7 @@
 Group {
  name apDirLight
- help "Simulate a simple directional/infinite light through a normal pass, by picking a normal color and then tweaking the radius, falloff and hardness of the light.\n\napDirLight v0.2 by Adrian Pueyo\nadrianpueyo.com, 2016"
- knobChanged "\nif int(nuke.thisNode()\['theOutput'].getValue())==1:\n    nuke.thisNode()\['color'].setEnabled(True)\n    nuke.thisNode()\['intensity'].setEnabled(True)\nelse:\n    nuke.thisNode()\['color'].setEnabled(False)\n    nuke.thisNode()\['intensity'].setEnabled(False)\n"
+ help "Simulate a simple directional/infinite light through a normal pass, by picking a normal color and then tweaking the radius, falloff and hardness of the light.\n\napDirLight v0.3 by Adrian Pueyo\nadrianpueyo.com, 2016"
+ knobChanged "if nuke.thisKnob().name() in ('theOutput', 'showPanel'):\n    node = nuke.thisNode()\n    enabled = node\['theOutput'].getValue() == 1\n    node\['color'].setEnabled(enabled)\n    node\['intensity'].setEnabled(enabled)"
  selected true
  addUserKnob {20 apDirLight}
  addUserKnob {41 in l "input normals" T ShuffleNormals.in}
@@ -18,7 +18,7 @@ Group {
  addUserKnob {6 color_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
  addUserKnob {7 intensity t "Multiplier for the color." +DISABLED R 0 3}
  intensity 1
- addUserKnob {26 copyright l "" +STARTLINE T "\napDirLight v0.2 - adrianpueyo.com, 2016."}
+ addUserKnob {26 copyright l "" +STARTLINE T "\napDirLight v0.3 - adrianpueyo.com, 2016."}
 }
  Input {
   inputs 0

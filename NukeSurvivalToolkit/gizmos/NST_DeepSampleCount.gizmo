@@ -142,7 +142,7 @@ Group {
  BackdropNode {
   inputs 0
   name BackdropNode4
-  label "Version\n1.3\n\nDate Modified\n2019-09-14\n\nChangelog\n1.3\n- clear UI\n- '48 samples' change label to '48+ samples'\n- set default 'max count' to 20\n\n1.2\n- fix algorithm, break the 24 samples limit.\n  The tool support 48 samples now.\n\n1.1\n- change max count to pulldown menu\n- set max limited to 23 samples, if more than 23 samples will assigned '24+ samples colormap'\n- no more remove knobs, the color setting will be keep\n\n1.0\n- using math + TCL to create deepSamplesCount colormap\n\nDeveloped by\nMark Joey Tang\nhttps://facebook.com/MJTLab"
+  label "Version\n1.4\n\nChangelog\n1.4\n- avoid duplicate sum evaluation and preserve custom nodes\n\n1.3 (2019-09-14)\n- clear UI\n- '48 samples' change label to '48+ samples'\n- set default 'max count' to 20\n\n1.2\n- fix algorithm, break the 24 samples limit.\n  The tool support 48 samples now.\n\n1.1\n- change max count to pulldown menu\n- set max limited to 23 samples, if more than 23 samples will assigned '24+ samples colormap'\n- no more remove knobs, the color setting will be keep\n\n1.0\n- using math + TCL to create deepSamplesCount colormap\n\nDeveloped by\nMark Joey Tang\nhttps://facebook.com/MJTLab"
   xpos -1148
   ypos -437
   bdwidth 474
@@ -220,7 +220,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 2
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount2] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount2] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount2] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -233,7 +233,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 3
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount3] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount3] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount3] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -246,7 +246,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 4
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount4] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount4] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount4] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -259,7 +259,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 5
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount5] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount5] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount5] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -272,7 +272,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 6
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount6] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount6] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount6] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -285,7 +285,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 7
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount7] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount7] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount7] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -298,7 +298,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 8
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount8] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount8] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount8] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -311,7 +311,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 9
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount9] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount9] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount9] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -324,7 +324,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 10
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount10] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount10] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount10] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -337,7 +337,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 11
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount11] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount11] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount11] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -350,7 +350,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 12
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount12] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount12] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount12] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -363,7 +363,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 13
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount13] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount13] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount13] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -376,7 +376,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 14
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount14] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount14] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount14] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -389,7 +389,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 15
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount15] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount15] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount15] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -402,7 +402,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 16
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount16] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount16] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount16] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -415,7 +415,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 17
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount17] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount17] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount17] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -428,7 +428,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 18
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount18] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount18] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount18] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -441,7 +441,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 19
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount19] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount19] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount19] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -454,7 +454,7 @@ add_layer {deepSample deepSample.count}
   addUserKnob {78 id n 1}
   id 20
   addUserKnob {78 sum n 1}
-  sum {{"input.sum + globalm.base - input.sum * globalm.base"}}
+  sum {{"globalm.base + input.sum * (1 - globalm.base)"}}
   addUserKnob {18 assignColor}
   assignColor {{"\[expr 0x\[string range \[value parent.sCount20] 2 3]] / 255"} {"\[expr 0x\[string range \[value parent.sCount20] 4 5]] / 255"} {"\[expr 0x\[string range \[value parent.sCount20] 6 7]] / 255"}}
   addUserKnob {6 assignColor_panelDropped l "panel dropped state" -STARTLINE +HIDDEN}
@@ -514,7 +514,7 @@ push $N798bc250
  NoOp {
   inputs 0
   name menu1
-  knobChanged "\nthisGRP = nuke.thisGroup()\nstCount = nuke.toNode('start_count')\nenCount = nuke.toNode('end_count')\nstColormap = nuke.toNode('start_colormap')\nenColormap = nuke.toNode('end_colormap')\n\nfor node in nuke.allNodes() :\n    if node.Class() == 'Expression' :\n        if not node.name()\[0:7] == 'filter_' :\n            nuke.delete( node )\n\nfor knob in thisGRP.knobs() :\n    if knob\[0:6] == 'sCount' :\n        thisGRP\[knob].setVisible(False)\n        try :\n            if knob.split('_')\[1] == 'panelDropped' :\n                thisGRP.removeKnob( thisGRP\[knob] )\n        except :\n            pass\n\nlastNode = stCount\ncolormapString = \[]\n\nfor i in range( int( thisGRP\['max_count'].value() ) ) :\n    n = nuke.nodes.Expression()\n    idKnob = nuke.Array_Knob( 'id', 'id' )\n    sumKnob = nuke.Array_Knob( 'sum', 'sum' )\n    colorKnob = nuke.Color_Knob( 'assignColor', 'assignColor')\n    n.addKnob( idKnob )\n    n.addKnob( sumKnob )\n    n.addKnob( colorKnob )\n    n\['id'].setValue( i+1 )\n    if i == 0 :\n        n\['sum'].setExpression( 'globalm.base' )\n    else :\n        n\['sum'].setExpression( 'input.sum + globalm.base - input.sum * globalm.base' )\n    n\['assignColor'].setExpression( '\[expr 0x\[string range \[value parent.sCount\{0\}] 2 3]] / 255'.format(i+1) , 0 )\n    n\['assignColor'].setExpression( '\[expr 0x\[string range \[value parent.sCount\{0\}] 4 5]] / 255'.format(i+1) , 1 )\n    n\['assignColor'].setExpression( '\[expr 0x\[string range \[value parent.sCount\{0\}] 6 7]] / 255'.format(i+1) , 2 )\n    n\['channel3'].setValue( 'deepSample.count' )\n    if i < 47 :\n        n\['expr3'].setValue( '\[value globalm.eCount]' )\n    else :\n        n\['expr3'].setValue( '\[value globalm.overCount]' )\n\n    n.setInput( 0, lastNode )\n    lastNode = n\n\n    thisGRP\['sCount' + str( i+1 ) ].setVisible(True)\n\n    colormapString.append( 'deepSample.count == \{0\} ? \{1\}.assignColor.'.format(i+1, n.name()) )\n\nenCount.setInput( 0, lastNode )\n\nn = nuke.nodes.Expression()\nn\['channel0'].setValue( 'rgb.red' )\nn\['channel1'].setValue( 'rgb.green' )\nn\['channel2'].setValue( 'rgb.blue' )\nn\['expr0'].setValue( 'r : '.join( colormapString ) + 'r : 0' )\nn\['expr1'].setValue( 'g : '.join( colormapString ) + 'g : 0' )\nn\['expr2'].setValue( 'b : '.join( colormapString ) + 'b : 0' )\nn.setInput(0, stColormap)\nenColormap.setInput(0, n)\n"
+  knobChanged "if nuke.thisKnob().name() == 'max_count':\n    thisGRP = nuke.thisGroup()\n    stCount = nuke.toNode('start_count')\n    enCount = nuke.toNode('end_count')\n    stColormap = nuke.toNode('start_colormap')\n    enColormap = nuke.toNode('end_colormap')\n\n    # Walk only the generated chains. Leave unrelated Expressions alone.\n    generated = \[]\n    current = enCount.input(0)\n    while current != stCount:\n        if current is None or current.Class() != 'Expression' or not all(k in current.knobs() for k in ('sum', 'id', 'assignColor')):\n            raise RuntimeError('Unexpected DeepSampleCount chain. Preserve custom wiring.')\n        generated.append(current)\n        current = current.input(0)\n    mapping = enColormap.input(0)\n    if mapping is None or mapping.Class() != 'Expression' or mapping.input(0) != stColormap:\n        raise RuntimeError('Unexpected DeepSampleCount colormap. Preserve custom wiring.')\n    for node in \[mapping] + generated:\n        nuke.delete(node)\n    for name, knob in thisGRP.knobs().items():\n        if name.startswith('sCount') and name\[6:].isdigit():\n            knob.setVisible(False)\n\n    lastNode = stCount\n    colormapString = \[]\n\n    for i in range( int( thisGRP\['max_count'].value() ) ) :\n        n = nuke.nodes.Expression()\n        idKnob = nuke.Array_Knob( 'id', 'id' )\n        sumKnob = nuke.Array_Knob( 'sum', 'sum' )\n        colorKnob = nuke.Color_Knob( 'assignColor', 'assignColor')\n        n.addKnob( idKnob )\n        n.addKnob( sumKnob )\n        n.addKnob( colorKnob )\n        n\['id'].setValue( i+1 )\n        if i == 0 :\n            n\['sum'].setExpression( 'globalm.base' )\n        else :\n            n\['sum'].setExpression( 'globalm.base + input.sum * (1 - globalm.base)' )\n        n\['assignColor'].setExpression( '\[expr 0x\[string range \[value parent.sCount\{0\}] 2 3]] / 255'.format(i+1) , 0 )\n        n\['assignColor'].setExpression( '\[expr 0x\[string range \[value parent.sCount\{0\}] 4 5]] / 255'.format(i+1) , 1 )\n        n\['assignColor'].setExpression( '\[expr 0x\[string range \[value parent.sCount\{0\}] 6 7]] / 255'.format(i+1) , 2 )\n        n\['channel3'].setValue( 'deepSample.count' )\n        if i < 47 :\n            n\['expr3'].setValue( '\[value globalm.eCount]' )\n        else :\n            n\['expr3'].setValue( '\[value globalm.overCount]' )\n\n        n.setInput( 0, lastNode )\n        lastNode = n\n\n        thisGRP\['sCount' + str( i+1 ) ].setVisible(True)\n\n        colormapString.append( 'deepSample.count == \{0\} ? \{1\}.assignColor.'.format(i+1, n.name()) )\n\n    enCount.setInput( 0, lastNode )\n\n    n = nuke.nodes.Expression()\n    n\['channel0'].setValue( 'rgb.red' )\n    n\['channel1'].setValue( 'rgb.green' )\n    n\['channel2'].setValue( 'rgb.blue' )\n    n\['expr0'].setValue( 'r : '.join( colormapString ) + 'r : 0' )\n    n\['expr1'].setValue( 'g : '.join( colormapString ) + 'g : 0' )\n    n\['expr2'].setValue( 'b : '.join( colormapString ) + 'b : 0' )\n    n.setInput(0, stColormap)\n    enColormap.setInput(0, n)"
   xpos -568
   ypos -302
   addUserKnob {20 User}

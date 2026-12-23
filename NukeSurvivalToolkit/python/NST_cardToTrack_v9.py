@@ -11,7 +11,7 @@ Single consolidated module for all supported Nuke versions (15 and lower, 16 and
 __author__ = "Alexey Kuchinski"
 __copyright__ = "Copyright 2023, Alexey Kuchinski"
 __credits__ = ["Peter Mercell", "Adrian Pueyo", "Helge Stang", "Eyal Sirazi", "Marco Meyer", "Tony Lyons", "Mark Joey Tang", "Pete O'Connell", "Ivan Busquets","Ben Dickson","Trixter Folks!!!!!"]
-__version__ = "9.6"
+__version__ = "9.7"
 __email__ = "lamakaha@gmail.com"
 __status__ = "Perpetual Beta"
 
@@ -113,9 +113,6 @@ def check_first_last_frame(C2Tgroup):
         except:
             first_frame_v = int(nuke.toNode('root')['first_frame'].value())
             last_frame_v = int(nuke.toNode('root')['last_frame'].value())
-
-        if C2Tgroup['S'].value() == 1:
-            C2Tgroup['Stabilize'].execute()
 
         return first_frame_v, last_frame_v
 
@@ -342,20 +339,10 @@ def go():
             nuke.message("It looks like you did not connect an Axis or a Card to the <b>Extra</b> input.")
             return
 
-    if C2Tgroup['S'].value() == 1:
-        C2Tgroup['Stabilize'].execute()
-        C2Tgroup['HighPass'].setValue(0)
-    for one in ['happyGroup','C2T','scene_settings','cameraExchange','goGroup','findZ']:
-        C2Tgroup[one].setFlag(1)
-        
-    # THIS WAS THE MISSING FUNCTION CALL IN THE PREVIOUS VERSION
     first_frame_v, last_frame_v = check_first_last_frame(C2Tgroup)
     
     x=int(C2Tgroup['xpos'].value())
     y=int(C2Tgroup['ypos'].value())
-
-    with C2Tgroup:
-        nuke.toNode("Perspective").setSelected(False)
 
     with nuke.Root():
         def C2T(dialog):
@@ -379,13 +366,14 @@ def go():
                     raw_label = panel.value("label:")
                     label = re.sub(r'[^\w]', '_', raw_label)
                 else:
-                    nuke.message('canceled')
-                    nuke.delete(bg)
                     return
-            else:
-                print ('no dialog, use auto-created input values')
-             
-            if '_X_'+label not in C2Tgroup.knobs():
+
+            if first > last:
+                raise ValueError("First frame must not exceed last frame")
+            new_tab = '_X_'+label not in C2Tgroup.knobs()
+            frames = ('ReferenceFrame_X_', 'FirstFrame_X_', 'LastFrame_X_')
+            previous = [] if new_tab else [(C2Tgroup[k+label], C2Tgroup[k+label].toScript()) for k in frames]
+            if new_tab:
                 tab_knob = nuke.Tab_Knob('_X_'+label, label)
                 refFrame = nuke.Int_Knob('ReferenceFrame_X_'+label,'Reference Frame')
                 firstFrame = nuke.Int_Knob('FirstFrame_X_'+label, 'First Frame')
@@ -428,37 +416,32 @@ def go():
 
                 for one in knobs: C2Tgroup.addKnob(one)
 
-            # Set Values & Scripts
-            C2Tgroup['ReferenceFrame_X_'+label].setValue(ref)
-            C2Tgroup['FirstFrame_X_'+label].setValue(int(first))
-            C2Tgroup['LastFrame_X_'+label].setValue(int(last))
-            C2Tgroup['Card_X_'+label].setValue('import NST_cardToTrack_v9; NST_cardToTrack_v9.card_code()')
-            C2Tgroup['CornerPin_X_'+label].setValue('import NST_cardToTrack_v9; NST_cardToTrack_v9.corner_code()')
-            C2Tgroup['Roto_X_'+label].setValue('import NST_cardToTrack_v9; NST_cardToTrack_v9.roto_code()')
-            C2Tgroup['Transform_X_'+label].setValue('import NST_cardToTrack_v9; NST_cardToTrack_v9.transform_code()')
-            C2Tgroup['Delete_X_'+label].setValue('import NST_cardToTrack_v9; NST_cardToTrack_v9.delete_tab()')
+            try:
+                for key, value in zip(frames, (ref, first, last)):
+                    C2Tgroup[key+label].setValue(value)
+                calculate_corner_pin(C2Tgroup, label, recalculate)
+            except Exception:
+                for knob, state in previous:
+                    knob.fromScript(state)
+                if new_tab:
+                    for knob in reversed(knobs):
+                        C2Tgroup.removeKnob(knob)
+                raise
 
-            # Calculation Call
-            import time as time_module
-            start_time = time_module.time()
-            print(f"\n[CardToTrack] Starting calculation for '{label}'...")
-            
-            # This calls the function that includes the UNDO FIX and STRING INJECTION
-            calculate_corner_pin(C2Tgroup, label, recalculate)
-            
-            calc_time = time_module.time() - start_time
-            print(f"[CardToTrack] Calculation completed in {calc_time:.3f} seconds")
-
-            # Clean up Internal Connections
+            # Commit the setup changes only after the bake succeeded.
+            if C2Tgroup['S'].value() == 1:
+                C2Tgroup['Stabilize'].execute()
+                C2Tgroup['HighPass'].setValue(0)
+            for name in ('happyGroup', 'C2T', 'scene_settings', 'cameraExchange', 'goGroup', 'findZ'):
+                C2Tgroup[name].setFlag(1)
             with C2Tgroup:
-                am = nuke.toNode('aM')
-                am['translate'].setExpression('parent.Perspective.translate')
-                am['rotate'].setExpression('parent.Perspective.rotate')
-                # Revert internal helpers to default expressions
-                scale_x_expr = '-0.5*Perspective.uniform_scale*Perspective.scaling.x'
-                scale_y_expr = 'input0.pixel_aspect*-0.5*Perspective.uniform_scale*Perspective.scaling.y'
-                nuke.toNode('a1')['translate'].setExpression(scale_x_expr,0)
-                
+                nuke.toNode("Perspective").setSelected(False)
+            for control, action in (("Card", "card_code"), ("CornerPin", "corner_code"),
+                                    ("Roto", "roto_code"), ("Transform", "transform_code"),
+                                    ("Delete", "delete_tab")):
+                C2Tgroup[control+'_X_'+label].setValue(
+                    f'import NST_cardToTrack_v9; NST_cardToTrack_v9.{action}()')
+
             toes = [C2Tgroup['to1_X_'+label], C2Tgroup['to2_X_'+label], C2Tgroup['to3_X_'+label], C2Tgroup['to4_X_'+label]]
             cardknobs = [C2Tgroup['Translate_X_'+label], C2Tgroup['Rotate_X_'+label], C2Tgroup['Scale_X_'+label], C2Tgroup['Uniform_scale_X_'+label]]
             kill_animation(toes + cardknobs)
@@ -486,17 +469,21 @@ def recalculate_camera():
     for i, label in enumerate(cardTabs):
         if iterations > 1 and progress_bar.isCancelled(): break
         
-        calculate_corner_pin(C2Tgroup, label, True)
-        
-        if C2Tgroup['TranslateT_X_'+label].isAnimated():
-            calculate_translate(C2Tgroup, label)
-        
-        if C2Tgroup['matrix_X_'+label].isAnimated():
-            calculate_matrix(C2Tgroup, label)
-        
-        with C2Tgroup:
-             nuke.toNode('aM')['translate'].setExpression('parent.Perspective.translate')
-             nuke.toNode('aM')['rotate'].setExpression('parent.Perspective.rotate')
+        # All linked outputs for one tab must describe the same camera bake.
+        names = ("to1", "to2", "to3", "to4", "Translate", "Rotate", "Scale",
+                 "Uniform_scale", "TranslateT", "centerT", "matrix")
+        targets = [C2Tgroup[key + "_X_" + label] for key in names]
+        saved = [(k, k.toScript()) for k in targets]
+        try:
+            calculate_corner_pin(C2Tgroup, label, True)
+            if C2Tgroup['TranslateT_X_'+label].isAnimated():
+                calculate_translate(C2Tgroup, label)
+            if C2Tgroup['matrix_X_'+label].isAnimated():
+                calculate_matrix(C2Tgroup, label)
+        except Exception:
+            for knob, state in saved:
+                knob.fromScript(state)
+            raise
 
         if iterations > 1:
             progress_bar.setProgress(int(100*(i / float(iterations))))
@@ -504,49 +491,35 @@ def recalculate_camera():
             
     if iterations > 1: del progress_bar
 
+def _output_tag(node, owner):
+    # The group itself uses this name for a Tab_Knob whose value is boolean.
+    knob = node.knob("card_to_track")
+    value = knob.value() if knob is not None else None
+    if isinstance(value, str):
+        parts = value.split(":", 2)
+        if len(parts) == 3 and parts[0] == owner.name():
+            return parts[1], parts[2].lstrip()
+    return None
+
+
 def select_associated_nodes():
-    '''
-    Select all nodes created by this Group.
-    '''
-    C2Tgroup = nuke.thisGroup()
-    group_name = C2Tgroup.name()
-    cardTabs = []
-
-    for label in C2Tgroup.knobs():
-        if label.startswith('_X_'):
-            cardTabs.append(label.rpartition('_X_')[2])
-
+    """Select all nodes created by this group."""
+    owner = nuke.thisGroup()
     with nuke.Root():
-        nan = nuke.allNodes()
+        for node in nuke.allNodes():
+            node.setSelected(_output_tag(node, owner) is not None)
 
-        for node in nan:
-            node.setSelected(False)
-
-        for node in nan:
-            if 'card_to_track' in node.knobs() and "CardToTrack" not in node.name():
-                if group_name+":" in node['card_to_track'].value():
-                    node.setSelected(True)
 
 def update_baked():
-    '''
-    Recalculate selected nodes to match updated camera.
-    '''
+    """Recalculate selected nodes to match the updated camera."""
     C2Tgroup = nuke.thisGroup()
-    group_name = C2Tgroup.name()
-    cardTabs = []
-
-    for label in C2Tgroup.knobs():
-        if label.startswith('_X_'):
-            cardTabs.append(label.rpartition('_X_')[2])
-
     with nuke.Root():
-        c2t_nodes = nuke.selectedNodes()
-        for node in c2t_nodes:
-            identificator = node['card_to_track'].value()
-            label = identificator.rpartition(": ")[2]
-            nodetype = identificator.split(':')[1]
-
-            if '_X_'+label not in C2Tgroup.knobs():
+        for node in nuke.selectedNodes():
+            tag = _output_tag(node, C2Tgroup)
+            if tag is None:
+                continue
+            nodetype, label = tag
+            if "_X_" + label not in C2Tgroup.knobs():
                 nuke.message('looks like <b>'+node.name() +"</b> is not a part of the <b>" +C2Tgroup.name()+"</b> anymore.\nCould be you erased the tab with it?\nPlease deselect this node and run Update Selected Nodes again.")
                 return
             if nodetype == 'card':
@@ -611,6 +584,14 @@ def calculate_corner_pin(C2Tgroup,label,recalculate):
     toes = [C2Tgroup['to1_X_'+label], C2Tgroup['to2_X_'+label], C2Tgroup['to3_X_'+label], C2Tgroup['to4_X_'+label]]
     cardknobs = [translate, rotate, scale, uniform_scale]
 
+    # The expressions used during projection are temporary. Keep the original
+    # curves so cancellation and exceptions leave an existing bake intact.
+    with C2Tgroup:
+        helpers = [nuke.toNode("aM")[name] for name in ("translate", "rotate")]
+        helpers.extend(nuke.toNode("a" + str(i))["translate"] for i in range(1, 5))
+        helpers.append(nuke.toNode("DummyCam")["focal"])
+    previous = [(k, k.toScript()) for k in helpers + toes + cardknobs]
+    complete = False
     task = nuke.ProgressTask("Calculating Corner Pin Data")
     progress_step = 30
     
@@ -644,7 +625,7 @@ def calculate_corner_pin(C2Tgroup,label,recalculate):
                 scale_data, rotate_data, translate_data = [[],[],[]], [[],[],[]], [[],[],[]]
 
                 for idx, i in enumerate(frames):
-                    if task.isCancelled(): break
+                    if task.isCancelled(): raise RuntimeError("CardToTrack calculation cancelled")
                     if idx % progress_step == 0:
                          task.setMessage(f"Reading 3D Data frame {i}")
                          task.setProgress(int((idx / len(frames)) * 30))
@@ -712,7 +693,7 @@ def calculate_corner_pin(C2Tgroup,label,recalculate):
         bake_start = time_module.time()
         knobs_to_bake = toes + cardknobs
         for k_idx, knob in enumerate(knobs_to_bake):
-            if task.isCancelled(): break
+            if task.isCancelled(): raise RuntimeError("CardToTrack calculation cancelled")
             task.setMessage(f"Baking {knob.name()}")
             task.setProgress(40 + int((k_idx/len(knobs_to_bake))*50))
 
@@ -721,6 +702,8 @@ def calculate_corner_pin(C2Tgroup,label,recalculate):
                 k_data = [[] for _ in range(aSize)]
                 
                 for f in range(first, last+1):
+                    if task.isCancelled():
+                        raise RuntimeError("CardToTrack calculation cancelled")
                     for ch in range(aSize):
                         anim = knob.animation(ch)
                         if anim and not anim.noExpression():
@@ -735,13 +718,13 @@ def calculate_corner_pin(C2Tgroup,label,recalculate):
 
         print(f"  [calculate_corner_pin] Baking knobs completed in {time_module.time() - bake_start:.3f}s")
 
-        with C2Tgroup:
-            focal_knob.setExpression("[expression [value the_cam]focal([value the_frame])]")
-
-    except Exception as e:
-        print(f"Error in calculate_corner_pin: {e}")
+        complete = True
     finally:
-        _undo_enable()
+        try:
+            for knob, state in previous[:len(helpers)] if complete else previous:
+                knob.fromScript(state)
+        finally:
+            _undo_enable()
         del task
         total_time = time_module.time() - start_time
         print(f"  [calculate_corner_pin] Total time: {total_time:.3f}s")
@@ -772,7 +755,7 @@ def calculate_translate(C2Tgroup,label):
         
         read_start = time_module.time()
         for idx, f in enumerate(frames):
-            if task.isCancelled(): break
+            if task.isCancelled(): raise RuntimeError("CardToTrack calculation cancelled")
             if idx % progress_step == 0:
                 task.setMessage(f"Processing frame {f}")
                 task.setProgress(int((idx / len(frames)) * 100))
@@ -822,7 +805,7 @@ def calculate_matrix(C2Tgroup,label):
         calc_start = time_module.time()
         frames = range(first, last+1)
         for idx, f in enumerate(frames):
-            if task.isCancelled(): break
+            if task.isCancelled(): raise RuntimeError("CardToTrack calculation cancelled")
             if idx % progress_step == 0:
                 task.setMessage(f"Matrix frame {f}")
                 task.setProgress(int((idx / len(frames)) * 100))

@@ -1,6 +1,6 @@
 Group {
  name NST_X_Aton_Volumetrics
- knobChanged "n = nuke.thisNode()\nif n\[\"use_3d\"].value()==1:\n    n\[\"center\"].setEnabled(False)\nelse:\n    n\[\"center\"].setEnabled(True)\nn\[\"iterations\"].setValue(int(n\[\"iterations\"].value()))\nif n\[\"mode\"].value()==\"Diffuse\":\n    n\[\"diffuse\"].setEnabled(True)\nelse:\n    n\[\"diffuse\"].setEnabled(False)\nn\[\"diffuse\"].setValue(max(n\[\"diffuse\"].value(),0))\nn\[\"iterations\"].setValue(max(n\[\"iterations\"].value(),1))"
+ knobChanged "n = nuke.thisNode()\nkey = nuke.thisKnob().name()\nif key in ('use_3d', 'showPanel'):\n    n\['center'].setEnabled(not n\['use_3d'].value())\nif key in ('mode', 'showPanel'):\n    n\['diffuse'].setEnabled(n\['mode'].value() == 'Diffuse')\nif key == 'iterations':\n    value = n\[key].value()\n    fixed = max(1, int(value))\n    if value != fixed:\n        n\[key].setValue(fixed)\nif key == 'diffuse' and n\[key].value() < 0:\n    n\[key].setValue(0)"
  tile_color 0xcc804eff
  note_font_color 0xffffffff
  selected true
@@ -39,7 +39,7 @@ Group {
  addUserKnob {26 ""}
  addUserKnob {26 website l "" +STARTLINE T "<a href=\"http://www.xaviermartinvfx.com\"><span style=\"color:#C8C8C8;\">www.xaviermartinvfx.com</span></a>"}
  addUserKnob {26 space4_1 l "" +STARTLINE T <br>}
- addUserKnob {22 version l <center>version</center> T "nuke.message('X_Aton Gizmo <i>v1.1</i><br><b>Xavier Martín © 2017</b>')" +STARTLINE}
+ addUserKnob {22 version l <center>version</center> T "nuke.message('X_Aton Gizmo <i>v1.2</i><br><b>Xavier Martín © 2017</b>')" +STARTLINE}
  addUserKnob {22 help_documentation l <center>?</center> -STARTLINE T "nuke.message('You can find more documentation<br>on <a href=\"http://www.nukepedia.com/blink/filter/x_aton\"><span style=\"color:#BCBCBC;\">Nukepedia</span></a> or my <a href=\"http://www.xaviermartinvfx.com/x_aton/\"><span style=\"color:#BCBCBC;\">website</span></a>.')"}
 }
  Input {

@@ -9,7 +9,7 @@ Group {
  addUserKnob {26 ""}
  addUserKnob {26 preReformat l "@b; Pre-Reformat Scale" T " "}
  addUserKnob {41 scale l "" -STARTLINE T Reformat1.scale}
- addUserKnob {22 go l Go! T "import time\nn = nuke.thisNode()\n#Define this node\n\nct1 = nuke.toNode(\"CurveTool\")\n# Define curveTool nodes\n\nfirst_frame = int(nuke.Root()\['first_frame'].getValue())\nlast_frame = int(nuke.Root()\['last_frame'].getValue())\n# Grab first and last frame from root\n\np = nuke.Panel(\"Execute on FrameRange\")\np.addSingleLineInput('First Frame', first_frame)\np.addSingleLineInput('Last Frame', last_frame)\np.addSingleLineInput('Increment', 1)\nif p.show():\n    \n    # Create user input panel\n    \n    ff = int(p.value(\"First Frame\"))\n    lf = int(p.value(\"Last Frame\"))\n    i = int(p.value(\"Increment\"))\n    # Define first, last, increment from user input panel\n    \n    with n:\n        \n        ct1\[\"autocropdata\"].clearAnimated()\n        # Clear any intensitydata from all CurveTool nodes\n    \n        def executeCT(first,last,inc):\n            runMe = True\n            while runMe == True:\n                nuke.execute(ct1,first,last,inc)\n                stop_event.set()\n                runMe = False\n                print('CurveTools done')\n                break\n            # Define CurveTool execution function\n    \n    \n        global stop_event \n        stop_event = threading.Event()\n        threading.Thread(target=executeCT, kwargs=dict(first=ff,last=lf,inc=i) ).start() \n        while not stop_event.is_set():\n            time.sleep(0.1)\n        # run CurveTools with threading" +STARTLINE}
+ addUserKnob {22 go l Go! T "node = nuke.thisNode()\npanel = nuke.Panel('Execute on FrameRange')\npanel.addSingleLineInput('First Frame', str(nuke.root().firstFrame()))\npanel.addSingleLineInput('Last Frame', str(nuke.root().lastFrame()))\npanel.addSingleLineInput('Increment', '1')\nif panel.show():\n    first, last, step = (int(panel.value(k)) for k in ('First Frame', 'Last Frame', 'Increment'))\n    if first > last or step < 1:\n        raise ValueError('Enter an ascending range and a positive increment')\n    with node:\n        tool = node.node('CurveTool')\n        data = tool\['autocropdata']\n        previous = data.toScript()\n        try:\n            data.clearAnimated()\n            nuke.execute(tool, first, last, step)\n        except Exception:\n            data.fromScript(previous)\n            raise" +STARTLINE}
  addUserKnob {26 adjustbbox l "@b;Adjust Final BBox"}
  addUserKnob {6 blackOutside l BlackOutside +STARTLINE}
  addUserKnob {7 addPix l "Add Pixels" R 0 100}
@@ -22,7 +22,7 @@ Group {
  addUserKnob {20 Info}
  addUserKnob {26 creator l Creator: T "<big><b>Tony Lyons"}
  addUserKnob {26 desc l Name: T AutoCropTool}
- addUserKnob {26 ver l Version: T v03}
+ addUserKnob {26 ver l Version: T v04}
 }
  Input {
   inputs 0

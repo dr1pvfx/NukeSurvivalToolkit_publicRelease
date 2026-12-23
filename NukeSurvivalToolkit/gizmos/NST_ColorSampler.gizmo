@@ -1,7 +1,7 @@
 Group {
  name apColorSampler
- help "ColorSampler BETA v0.7 by Adrian Pueyo\n\nTool to calculate the average color of a target input (or the src image if there's no target input), weighted through the area input (or the whole frame if there's no area input). It can also calculate the maximum or minimum value over the area. Additionally, you can directly remove color flickering to an image, or apply it from a target.\n\nYou can think of ColorSampler as a live version of CurveTool with some additional features using the power of Blinkscript, where instead of being limited to a rectangle you can plug a roto to use for the sampling area... or a key... :)\n\nadrianpueyo.com, 2016-2018"
- knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\n\nom = n\[\"out_mode\"].getValue()\nn\[\"max_min_math\"].setVisible(om==1 or om==2)\nn\[\"calculate_alpha\"].setVisible(om!=1 and om!=2)\nn\[\"reference_frame\"].setEnabled(om>2)\nn\[\"set_to_current\"].setEnabled(om>2)\n\nif k.name() == \"out_mode\":\n    kv = int(k.getValue())\n    kb = n.knob(\"use_baked\")\n    if kv == 1:\n        ctname = \"CurveToolMax\"\n    elif kv == 2:\n        ctname = \"CurveToolMin\"\n    else:\n        ctname = \"CurveToolAvg\"\n    if not nuke.toNode(ctname).knob(\"intensitydata\").isAnimated():\n        kb.setValue(False)\n        kb.setEnabled(False)\n    else:\n        kb.setEnabled(True)"
+ help "ColorSampler BETA v0.8 by Adrian Pueyo\n\nTool to calculate the average color of a target input (or the src image if there's no target input), weighted through the area input (or the whole frame if there's no area input). It can also calculate the maximum or minimum value over the area. Additionally, you can directly remove color flickering to an image, or apply it from a target.\n\nYou can think of ColorSampler as a live version of CurveTool with some additional features using the power of Blinkscript, where instead of being limited to a rectangle you can plug a roto to use for the sampling area... or a key... :)\n\nadrianpueyo.com, 2016-2018"
+ knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\n\nif k.name() in ('out_mode', 'showPanel'):\n    om = n\[\"out_mode\"].getValue()\n    n\[\"max_min_math\"].setVisible(om==1 or om==2)\n    n\[\"calculate_alpha\"].setVisible(om!=1 and om!=2)\n    n\[\"reference_frame\"].setEnabled(om>2)\n    n\[\"set_to_current\"].setEnabled(om>2)\n\nif k.name() == \"out_mode\":\n    kv = int(k.getValue())\n    kb = n.knob(\"use_baked\")\n    if kv == 1:\n        ctname = \"CurveToolMax\"\n    elif kv == 2:\n        ctname = \"CurveToolMin\"\n    else:\n        ctname = \"CurveToolAvg\"\n    if not nuke.toNode(ctname).knob(\"intensitydata\").isAnimated():\n        kb.setValue(False)\n        kb.setEnabled(False)\n    else:\n        kb.setEnabled(True)"
  tile_color 0x8b8b8bff
  selected true
  addUserKnob {20 ColorSampler}
@@ -33,7 +33,7 @@ Group {
  addUserKnob {41 fringe -STARTLINE T Merge.fringe}
  addUserKnob {26 ""}
  addUserKnob {41 mix T Merge.mix}
- addUserKnob {26 version_author l " " t "ColorSampler BETA v0.7\n2016-2019" T "<span style=\"color:#666\"><br/><b>ColorSampler BETA v0.7</b> - <a href=\"http://www.adrianpueyo.com\" style=\"color:#666;text-decoration: none;\">adrianpueyo.com</a>, 2016-2019</span>"}
+ addUserKnob {26 version_author l " " t "ColorSampler BETA v0.8\n2016-2019" T "<span style=\"color:#666\"><br/><b>ColorSampler BETA v0.8</b> - <a href=\"http://www.adrianpueyo.com\" style=\"color:#666;text-decoration: none;\">adrianpueyo.com</a>, 2016-2019</span>"}
 }
  Input {
   inputs 0

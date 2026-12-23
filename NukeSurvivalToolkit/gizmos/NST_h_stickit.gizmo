@@ -28,18 +28,18 @@ Group {
  addUserKnob {26 devider_solve l "<b><font color=#977DB7>ANALYZE</font><b>"}
  addUserKnob {22 RunAnalyse l Analyse T "nuke.toNode(\"si_ct\").knob(\"clearTrack\").execute()\n\nnuke.toNode(\"si_ct\").knob(\"trackFeatures\").execute()\n\n\n\n" +STARTLINE}
  addUserKnob {26 next l "" -STARTLINE T "-> "}
- addUserKnob {22 STiCKiT l Solve -STARTLINE T "import NST_stickit\nreload(NST_stickit)\nNST_stickit.StickIT()"}
+ addUserKnob {22 STiCKiT l Solve -STARTLINE T "from NST_compat import stickit\nstickit().StickIT()"}
  addUserKnob {26 ""}
  addUserKnob {41 clearTrack l "Clear Tracks" T si_ct.clearTrack}
  addUserKnob {20 Help n 1}
  Help 0
- addUserKnob {26 Info l "" +STARTLINE T "STiCKiT v2.0\n\n1) Place the footage that you want to match the motion of into the \[Source] input \n\n2) Set the frame range you want to analyse. You can use the \[Set To Global] button to set the range to the active project range.\n\n3a) If you want to overlay another image ontop of the source, but that image into the \[Overlay] input, then set the \[Reference Frame] to the frame that you have made a patch for.\n\n3a.1) Hit Solve, and now the footage should match.\nand hit Analyse.\n \nIf you want to use the \"Keyframe Assist\" features, you don't need to use the solve button, as this only affects the build in warp"}
+ addUserKnob {26 Info l "" +STARTLINE T "STiCKiT v2.1\n\n1) Place the footage that you want to match the motion of into the \[Source] input \n\n2) Set the frame range you want to analyse. You can use the \[Set To Global] button to set the range to the active project range.\n\n3a) If you want to overlay another image ontop of the source, but that image into the \[Overlay] input, then set the \[Reference Frame] to the frame that you have made a patch for.\n\n3a.1) Hit Solve, and now the footage should match.\nand hit Analyse.\n \nIf you want to use the \"Keyframe Assist\" features, you don't need to use the solve button, as this only affects the build in warp"}
  addUserKnob {20 endGroup n -1}
  addUserKnob {20 TABAssist l "Keyframe Assist"}
  addUserKnob {26 devider_assist l "<b><font color=#977DB7>ASSIST</font><b>"}
- addUserKnob {22 AssistTrackBack l <-- T "import NST_stickit\nreload(NST_stickit)\nNST_stickit.Initializer(2)" +STARTLINE}
- addUserKnob {22 AssistTrackAll l "     \[All Frames]     " -STARTLINE T "import NST_stickit\nreload(NST_stickit)\nNST_stickit.Initializer(0)"}
- addUserKnob {22 AssistTrackForward l --> -STARTLINE T "import NST_stickit\nreload(NST_stickit)\nNST_stickit.Initializer(1)"}
+ addUserKnob {22 AssistTrackBack l <-- T "from NST_compat import stickit\nstickit().Initializer(2)" +STARTLINE}
+ addUserKnob {22 AssistTrackAll l "     \[All Frames]     " -STARTLINE T "from NST_compat import stickit\nstickit().Initializer(0)"}
+ addUserKnob {22 AssistTrackForward l --> -STARTLINE T "from NST_compat import stickit\nstickit().Initializer(1)"}
  addUserKnob {6 assistStep l " " +STARTLINE}
  addUserKnob {3 AssistStepSize l "Only assist" -STARTLINE}
  AssistStepSize 5

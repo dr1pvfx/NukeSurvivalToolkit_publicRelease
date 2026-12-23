@@ -2,10 +2,10 @@ Group {
  name Emission
  knobChanged "def add_input(group, prefix):\n    with group:\n        fullname = group.fullName() + '.' + prefix\n        if not nuke.exists(fullname):\n            input = nuke.nodes.Input()\n            input.setName(prefix)\n            noop_input = nuke.toNode(prefix+'_input')\n            noop_input.setInput(0, input)\n            xpos = noop_input.xpos()\n            ypos = noop_input.ypos()\n            input.setXYpos(xpos, ypos-50)\n\ndef remove_input(group, prefix):\n    fullname = group.fullName() + '.' + prefix\n    if nuke.exists(fullname):\n        nuke.delete(nuke.toNode(fullname))\n\n\ngroup = nuke.thisNode() #the node\nk = nuke.thisKnob() #the knob\nkn = k.name() #the knob name\n\nif kn == 'inputChange':\n    if group.input(2):\n        group.knob('maskChannelMask').setValue('rgba.alpha')\n    else:\n        group.knob('maskChannelMask').setValue('none')\n    \nelif kn in \['env_method','light_method', 'showPanel']:\n    env_method = group\['env_method'].getValue()\n    light_method = group\['light_method'].getValue()\n    \n    #env method\n    if env_method == 0: #P\n        for knob in \['env_P_label', 'env_P', 'env_P_unpremult']:\n            group\[knob].setEnabled(True)\n        for knob in \['env_Z_label', 'env_Z', 'env_Z_invert', 'env_Z_unpremult']:\n            group\[knob].setEnabled(False)\n            \n        \n    elif env_method == 1: #Z and cam\n        for knob in \['env_P_label', 'env_P', 'env_P_unpremult']:\n            group\[knob].setEnabled(False)\n        for knob in \['env_Z_label', 'env_Z', 'env_Z_invert', 'env_Z_unpremult']:\n            group\[knob].setEnabled(True)\n    \n    \n    #light method\n    if light_method == 0: #P and Z\n        for knob in \['light_P_label', 'light_P', 'light_P_unpremult', 'light_Z_label', 'light_Z', 'light_Z_invert', 'light_Z_unpremult', 'light_color_label', 'light_color', 'light_color_premult']:\n            group\[knob].setEnabled(True)\n            \n    elif light_method == 1: #P and cam\n        for knob in \['light_P_label', 'light_P', 'light_P_unpremult', 'light_color_label', 'light_color', 'light_color_premult']:\n            group\[knob].setEnabled(True)\n        for knob in \['light_Z_label', 'light_Z', 'light_Z_invert', 'light_Z_unpremult']:\n            group\[knob].setEnabled(False)\n    \n    elif light_method == 2: #Z and cam\n        for knob in \['light_P_label', 'light_P', 'light_P_unpremult']:\n            group\[knob].setEnabled(False)\n        for knob in \['light_Z_label', 'light_Z', 'light_Z_invert', 'light_Z_unpremult', 'light_color_label', 'light_color', 'light_color_premult']:\n            group\[knob].setEnabled(True)\n            \n    if env_method == 1 or light_method == 1 or light_method == 2:\n        add_input(group, 'cam')\n    else:\n        remove_input(group, 'cam')     \n    \n\n\n"
  tile_color 0xc0ffff
- label v1.2
+ label v1.3
  selected true
  addUserKnob {20 User l Emission}
- addUserKnob {26 description l "" +STARTLINE T "<b><font color=\"#00AAFF\">Emission</font> v1.2</b><br>\n<font color=\"#888\" size=\"2\">by Nikolai Wüstemann</font><br><br>\n\nRelight the environment input with the light source input. <br>\nBoth inputs should be CG render elements.\n<br>\n"}
+ addUserKnob {26 description l "" +STARTLINE T "<b><font color=\"#00AAFF\">Emission</font> v1.3</b><br>\n<font color=\"#888\" size=\"2\">by Nikolai Wüstemann</font><br><br>\n\nRelight the environment input with the light source input. <br>\nBoth inputs should be CG render elements.\n<br>\n"}
  addUserKnob {26 div1 l "<b><font color=\"#00AAFF\">Environment</font></b>"}
  addUserKnob {26 env_method_label l "I have" T <i>}
  addUserKnob {4 env_method l "" -STARTLINE M {PWorld "ZDepth and Camera" "" "" ""}}
@@ -193,6 +193,8 @@ set N27a94400 [stack 0]
   ypos -239
  }
 push $N27a94400
+add_layer {P P.red P.green P.blue P.alpha}
+add_layer {N N.red N.green N.blue N.alpha}
 add_layer {PixelGatherMetadata PixelGatherMetadata.red PixelGatherMetadata.green PixelGatherMetadata.blue PixelGatherMetadata.alpha}
 add_layer {PixelGatherMask PixelGatherMask.alpha}
  Group {

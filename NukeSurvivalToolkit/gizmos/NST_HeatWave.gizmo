@@ -1,6 +1,6 @@
 Group {
  name HeatWave
- knobChanged "n = nuke.thisNode()\n\nif n.input(2) !=None :\n    n\['evolutionspeed'].setEnabled(False)\n    n\['Base'].setEnabled(False)\n    n\['Detail'].setEnabled(False)\n    n\['basesize'].setEnabled(False)\n    n\['basedistortion'].setEnabled(False)\n    n\['detailsize'].setEnabled(False)\n    n\['detaildistortion'].setEnabled(False)\n    n\['windstrength'].setEnabled(False)\nelse:\n    n\['evolutionspeed'].setEnabled(True)\n    n\['Base'].setEnabled(True)\n    n\['Detail'].setEnabled(True)\n    n\['basesize'].setEnabled(True)\n    n\['basedistortion'].setEnabled(True)\n    n\['detailsize'].setEnabled(True)\n    n\['detaildistortion'].setEnabled(True)\n    n\['windstrength'].setEnabled(True)"
+ knobChanged "if nuke.GUI and nuke.thisKnob().name() in ('inputChange', 'showPanel'):\n    n = nuke.thisNode()\n    enabled = n.input(2) is None\n    for name in ('evolutionspeed', 'Base', 'Detail', 'basesize', 'basedistortion', 'detailsize', 'detaildistortion', 'windstrength'):\n        n\[name].setEnabled(enabled)"
  tile_color 0xe0000ff
  gl_color 0xff5b5bff
  note_font_color 0xe24a4aff
@@ -45,7 +45,7 @@ Group {
  limittobb true
  addUserKnob {6 fillframeedges l "Fill Frame Edges   " t "Adds a fake overscan to avoid black borders around the frame.\n\nEnable this if your input image has no overscan.\n\nOverscan size can be adjusted with the Overscan slider located in the \"Extras\" tab.\n\nIf a Roto is being used for the Mask input, remember to set it to \"no clip\" in the Roto's \"clip to\" knob to avoid bounding box cropping." -STARTLINE}
  addUserKnob {6 previewnoisemap l "Preview Noise Map         " -STARTLINE}
- addUserKnob {26 credits l " " T "<font size=\"5\"><span style=\"color:#575757;\">HeatWave <font size=\"2\"><span style=\"color:#5a5a5a;\"> v4.0 &nbsp; │ &nbsp; <font size=\"1\">B Y &nbsp; D A M I A N &nbsp; B I N D E R"}
+ addUserKnob {26 credits l " " T "<font size=\"5\"><span style=\"color:#575757;\">HeatWave <font size=\"2\"><span style=\"color:#5a5a5a;\"> v4.1 &nbsp; │ &nbsp; <font size=\"1\">B Y &nbsp; D A M I A N &nbsp; B I N D E R"}
  addUserKnob {20 Extras}
  addUserKnob {26 ______________________ l <b>Extras}
  addUserKnob {7 ca l "Chromatic Aberration" R -1 1}
