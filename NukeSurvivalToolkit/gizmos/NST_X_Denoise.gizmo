@@ -1,7 +1,7 @@
 Group {
  name X_Denoise
  help "Clean digital noise on video"
- knobChanged "import math\nn = nuke.thisNode()\nk = nuke.thisKnob()\ni = n\['iterations'].value()\nm = n\['x2'].value()\n\n\nif k.name() == \"iterations\":\n  n\['active_frames'].setValue(1+math.ceil(i)*2*(1+m))\nelif k.name() == \"x2\":\n  n\['active_frames'].setValue(1+math.ceil(i)*2*(1+m))\nif n\['fix_artifacts'].value() == 0:\n  n\['motion_threshold'].setEnabled(False)\n  n\['smooth_threshold'].setEnabled(False)\n  n\['preview_mask'].setEnabled(False)\n  n\['median'].setEnabled(False)\nelse:\n  n\['motion_threshold'].setEnabled(True)\n  n\['smooth_threshold'].setEnabled(True)\n  n\['preview_mask'].setEnabled(True)\n  n\['median'].setEnabled(True)\n\nif n\['static'].value() == 1:\n  n\['vectorDetail'].setEnabled(False)\n  n\['smoothness'].setEnabled(False)\n  n\['flickerCompensation'].setEnabled(False)\nelse:\n  n\['vectorDetail'].setEnabled(True)\n  n\['smoothness'].setEnabled(True)\n  n\['flickerCompensation'].setEnabled(True)"
+ knobChanged "try:\n    nuke.thisNode().name()\nexcept ValueError as exc:\n    if 'not attached' not in str(exc):\n        raise\nelse:\n    import math\n    n = nuke.thisNode()\n    k = nuke.thisKnob()\n    i = n\['iterations'].value()\n    m = n\['x2'].value()\n\n\n    if k.name() == \"iterations\":\n      n\['active_frames'].setValue(1+math.ceil(i)*2*(1+m))\n    elif k.name() == \"x2\":\n      n\['active_frames'].setValue(1+math.ceil(i)*2*(1+m))\n    if n\['fix_artifacts'].value() == 0:\n      n\['motion_threshold'].setEnabled(False)\n      n\['smooth_threshold'].setEnabled(False)\n      n\['preview_mask'].setEnabled(False)\n      n\['median'].setEnabled(False)\n    else:\n      n\['motion_threshold'].setEnabled(True)\n      n\['smooth_threshold'].setEnabled(True)\n      n\['preview_mask'].setEnabled(True)\n      n\['median'].setEnabled(True)\n\n    if n\['static'].value() == 1:\n      n\['vectorDetail'].setEnabled(False)\n      n\['smoothness'].setEnabled(False)\n      n\['flickerCompensation'].setEnabled(False)\n    else:\n      n\['vectorDetail'].setEnabled(True)\n      n\['smoothness'].setEnabled(True)\n      n\['flickerCompensation'].setEnabled(True)"
  tile_color 0xcc804eff
  note_font_color 0xffffffff
  selected true
@@ -1673,7 +1673,7 @@ push $N9d31fed0
   name Merge4
   xpos -508
   ypos 1584
-  disable {{"1-(disable == 2)"}}
+  disable true
  }
  Output {
   name Output1

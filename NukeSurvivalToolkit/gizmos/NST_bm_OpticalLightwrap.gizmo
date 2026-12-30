@@ -23,6 +23,7 @@ Group {
  addUserKnob {14 preblur_BG l "pre-blur BG" t "Blur the background before the lightwrap bets generated. This can help remove any high-contrast, detailed edges ghosting through." R 0 100}
  preblur_BG 20
  addUserKnob {26 ""}
+ addUserKnob {6 fast_blur l "Fast Gaussian" t "Use coarser native Gaussian sampling at selected radii. Fine detail and bright edges can differ. Leave off for the original sampling." +STARTLINE}
  addUserKnob {7 glow_size l size t "Radius of the blur." R 0 300}
  glow_size 200
  addUserKnob {7 glow_intensity l intensity t "A multiplier to control the brightness of your blur." R 0 5}
@@ -259,7 +260,7 @@ set N16962e60 [stack 0]
  }
  Blur {
   channels rgba
-  size {{aspect>1?curve(((frame-1)%(1-1+1))+1)*glow_size/25*aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 x1 2.5 x1.100000024 7.5 15 x1.299999952 35 x1.399999976 70 150 350 750 x1.799999952 1250 x1.899999976 1500 2000} {aspect<1?curve(((frame-1)%(1-1+1))+1)*glow_size/25/aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 x1 2.5 x1.100000024 7.5 15 x1.299999952 35 x1.399999976 70 150 350 750 x1.799999952 1250 x1.899999976 1500 2000}}
+  size {{aspect>1?curve(((frame-1)%(1-1+1))+1)*glow_size/25*aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 x1 2.5 x1.100000024 7.5 15 x1.299999952 35 x1.399999976 70 150 350 750 x1.799999952 1250 x1.899999976 1500 2000} {aspect>0&&aspect<1?curve(((frame-1)%(1-1+1))+1)*glow_size/25/aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 x1 2.5 x1.100000024 7.5 15 x1.299999952 35 x1.399999976 70 150 350 750 x1.799999952 1250 x1.899999976 1500 2000}}
   crop false
   name glow_distributed
   xpos 365
@@ -268,7 +269,7 @@ set N16962e60 [stack 0]
 push $N16962e60
  Blur {
   channels rgba
-  size {{aspect>1?curve(((frame-1)%(1-1+1))+1)*glow_size/25*aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 i x1 2 x1.100000024 4 8 x1.299999952 16 x1.399999976 32 64 128 256 x1.799999952 512 x1.899999976 1024 2048} {aspect<1?curve(((frame-1)%(1-1+1))+1)*glow_size/25/aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 i x1 2 x1.100000024 4 8 x1.299999952 16 x1.399999976 32 64 128 256 x1.799999952 512 x1.899999976 1024 2048}}
+  size {{aspect>1?curve(((frame-1)%(1-1+1))+1)*glow_size/25*aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 i x1 2 x1.100000024 4 8 x1.299999952 16 x1.399999976 32 64 128 256 x1.799999952 512 x1.899999976 1024 2048} {aspect>0&&aspect<1?curve(((frame-1)%(1-1+1))+1)*glow_size/25/aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 i x1 2 x1.100000024 4 8 x1.299999952 16 x1.399999976 32 64 128 256 x1.799999952 512 x1.899999976 1024 2048}}
   crop false
   name glow_double
   xpos 249
@@ -277,7 +278,7 @@ push $N16962e60
 push $N1695def0
  Blur {
   channels rgba
-  size {{aspect>1?curve(((frame-1)%(1-1+1))+1)*glow_size/25*aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 i x1 3 x1.100000024 5 8 x1.299999952 13 x1.399999976 21 34 55 89 x1.799999952 144 x1.899999976 233 377} {aspect<1?curve(((frame-1)%(1-1+1))+1)*glow_size/25/aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 i x1 3 x1.100000024 5 8 x1.299999952 13 x1.399999976 21 34 55 89 x1.799999952 144 x1.899999976 233 377}}
+  size {{aspect>1?curve(((frame-1)%(1-1+1))+1)*glow_size/25*aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 i x1 3 x1.100000024 5 8 x1.299999952 13 x1.399999976 21 34 55 89 x1.799999952 144 x1.899999976 233 377} {aspect>0&&aspect<1?curve(((frame-1)%(1-1+1))+1)*glow_size/25/aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 i x1 3 x1.100000024 5 8 x1.299999952 13 x1.399999976 21 34 55 89 x1.799999952 144 x1.899999976 233 377}}
   crop false
   name glow_fibonacci
   xpos 143
@@ -286,7 +287,7 @@ push $N1695def0
 push $N16958e80
  Blur {
   channels rgba
-  size {{aspect>1?curve(((frame-1)%(1-1+1))+1)*glow_size/25*aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 i x1 1 x1.100000024 4 9 x1.299999952 16 x1.399999976 25 36 49 64 x1.799999952 81 x1.899999976 100 121} {aspect<1?curve(((frame-1)%(1-1+1))+1)*glow_size/25/aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 i x1 1 x1.100000024 4 9 x1.299999952 16 x1.399999976 25 36 49 64 x1.799999952 81 x1.899999976 100 121}}
+  size {{aspect>1?curve(((frame-1)%(1-1+1))+1)*glow_size/25*aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 i x1 1 x1.100000024 4 9 x1.299999952 16 x1.399999976 25 36 49 64 x1.799999952 81 x1.899999976 100 121} {aspect>0&&aspect<1?curve(((frame-1)%(1-1+1))+1)*glow_size/25/aspect:curve(((frame-1)%(1-1+1))+1)*glow_size/25 i x1 1 x1.100000024 4 9 x1.299999952 16 x1.399999976 25 36 49 64 x1.799999952 81 x1.899999976 100 121}}
   crop false
   name glow_inverseSquare
   xpos 27
@@ -296,11 +297,36 @@ push $N16958e80
   inputs 4
   which {{algorithm_choice}}
   name Switch2
+  xpos 227
+  ypos 166
+ }
+set opticalBounds [stack 0]
+push $opticalBounds
+push $N16958e80
+ Blur {
+  channels rgba
+  size {{Switch2.which==0?glow_inverseSquare.size.w:Switch2.which==1?glow_fibonacci.size.w:Switch2.which==2?glow_double.size.w:glow_distributed.size.w} {Switch2.which==0?glow_inverseSquare.size.h:Switch2.which==1?glow_fibonacci.size.h:Switch2.which==2?glow_double.size.h:glow_distributed.size.h}}
+  quality {{"min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
+  crop false
+  name FastGaussian
+  xpos -200
+  ypos 93
+ }
+ CopyBBox {
+  inputs 2
+  name PreserveExtent
+  xpos -200
+  ypos 152
+ }
+ Switch {
+  inputs 2
+  which {{!parent.fast_blur}}
+  name ChooseSampling
   xpos 27
   ypos 166
  }
  TimeBlur {
-  divisions {{glow_divisions}}
+  divisions {{max(1,glow_divisions)}}
   shutteroffset start
   shuttercustomoffset 0.5
   name TimeBlur1

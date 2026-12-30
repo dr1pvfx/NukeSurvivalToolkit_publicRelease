@@ -185,8 +185,8 @@ drawMenu.addCommand("Silk MHD", f"nuke.createNode('{prefixNST}h_silk')", icon="h
 
 # Try to add GradientEditor
 try:
-    import ColorGradientUi
     import NST_compat
+    ColorGradientUi = NST_compat.gradient_module()
     drawMenu.addCommand("GradientEditor MHD", f"nuke.createNode('{prefixNST}h_gradienteditor')", icon="h_gradienteditor.png")
 except ImportError as e:
     print(f"Could not load ColorGradientUi from HagbarthTools folder: {e}")

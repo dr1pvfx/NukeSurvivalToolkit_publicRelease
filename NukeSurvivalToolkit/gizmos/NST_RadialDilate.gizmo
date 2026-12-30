@@ -51,13 +51,14 @@ set N6b5f9400 [stack 0]
  BlinkScript {
   recompileCount 69
   ProgramGroup 1
-  KernelDescription "2 \"RadialDilate\" iterate pixelWise 575f702e36ae4a4540fceb6e0eb10c07d958cba14a62650f9022854aca2b2c0d 2 \"src\" Read Ranged2D \"dst\" Write Point 2 \"size\" Float 2 AAAAAAAAAAA= \"invert\" Bool 1 AA== 2 \"size\" 2 1 \"invert\" 1 1 3 \"srcrangeMin\" Int 2 1 AAAAAAAAAAA= \"srcrangeMax\" Int 2 1 AAAAAAAAAAA= \"output\" Float 4 1 AAAAAAAAAAAAAAAAAAAAAA=="
-  kernelSource "\nkernel RadialDilate : ImageComputationKernel<ePixelWise>\n\{\n  Image<eRead, eAccessRanged2D, eEdgeClamped> src; // the input image\n  \n  Image<eWrite> dst; // the output image\n\n  param:\n\n    //user controls for size\n    float2 size;\n    //hidden control to decide min vs max\n    bool invert;\n  local:\n    // will become our output image\n    float4 output = 0;\n\n  void define() \{\n\n  \}\n\n  void init() \{\n\n    src.setRange(-size.x, -size.y, size.x, size.y);\n\n  \}\n\n  void process() \{\n\n    //this applies a foundation for our output (stops us getting minimum values of zero unless they're in the image)\n    output = src(0,0);\n\n    for(int X = -size.x; X <= size.x; X++)\{\n      for(int Y = -size.y; Y <= size.y; Y++)\{        \n\n        //only includes values inside out virtual radial\n        if( (size.x -   pow((pow(float(X),2)+pow(float(Y*(float(size.x)/float(size.y))),2)),0.5f)) > 0)\{\n\n          //assigns min vs max output depending on whether or not the input size is negative \n          output = invert ? min(output,src(X,Y)) : max(output,src(X,Y));\n\n        \}\n      \}\n\n    \}\n\n    dst() = output;\n  \n  \}\n\};\n"
+  KernelDescription "3 \"RadialDilate\" iterate pixelWise de853539a41bdd4e610028dc66c98c67d2ef5fe8840a6deb6f5e8bd392b3973f 2 \"src\" Read Ranged2D \"dst\" Write Point 2 \"size\" Float 2 AAAAAAAAAAA= \"invert\" Bool 1 AA== 2 \"size\" 2 1 Default \"invert\" 1 1 Default 2 \"srcrangeMin\" Int 2 1 AAAAAAAAAAA= \"srcrangeMax\" Int 2 1 AAAAAAAAAAA="
+  kernelSource "kernel RadialDilate : ImageComputationKernel<ePixelWise>\n\{\n  Image<eRead, eAccessRanged2D, eEdgeClamped> src;\n  Image<eWrite> dst;\n\n  param:\n    float2 size;\n    bool invert;\n\n  void init() \{\n    src.setRange(-size.x, -size.y, size.x, size.y);\n  \}\n\n  void process() \{\n    float4 value = src(0,0);\n    float ratio = size.x / size.y;\n    int edge = int(size.x);\n    // Each successive pair of scanlines has a narrower or equal span.\n    // Keep the original strict float boundary, including fractional axes.\n    for (int y = 0; y <= size.y; ++y) \{\n      float yy = pow(float(y * ratio), 2);\n      while (edge >= 0 && !(size.x - pow(pow(float(edge), 2) + yy, 0.5f) > 0)) \{\n        --edge;\n      \}\n      if (edge < 0) break;\n      for (int side = 0; side <= (y == 0 ? 0 : 1); ++side) \{\n        int row = side == 0 ? y : -y;\n        for (int x = -edge; x <= edge; ++x) \{\n          float4 v = src(x,row);\n          value = invert ? min(value,v) : max(value,v);\n        \}\n      \}\n    \}\n    dst() = value;\n  \}\n\};\n"
   rebuild ""
   RadialDilate_size {{abs(size_wh.w)+1} {abs(size_wh.h)+1}}
   RadialDilate_invert {{"size_wh.w < 0 || size_wh.h < 0 "}}
   rebuild_finalise ""
   name BlinkScript4
+  disable {{size_wh.w==0&&size_wh.h==0}}
   selected true
   xpos -195
   ypos 44

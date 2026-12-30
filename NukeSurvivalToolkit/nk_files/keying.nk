@@ -1,11 +1,11 @@
 Expression {
  inputs 0
  temp_name0 strip_low_r
- temp_expr0 "parent.Expression_Keying.thresh_low * parent.Expression_Keying.pick.r/(parent.Expression_Keying.pick.r + parent.Expression_Keying.pick.g + parent.Expression_Keying.pick.b)"
+ temp_expr0 "parent.Expression_Keying.thresh_low * parent.Expression_Keying.pick.r/((parent.Expression_Keying.pick.r + parent.Expression_Keying.pick.g + parent.Expression_Keying.pick.b)==0?1:(parent.Expression_Keying.pick.r + parent.Expression_Keying.pick.g + parent.Expression_Keying.pick.b))"
  temp_name1 strip_low_g
- temp_expr1 "parent.Expression_Keying.thresh_low * parent.Expression_Keying.pick.g/(parent.Expression_Keying.pick.r + parent.Expression_Keying.pick.g + parent.Expression_Keying.pick.b)"
+ temp_expr1 "parent.Expression_Keying.thresh_low * parent.Expression_Keying.pick.g/((parent.Expression_Keying.pick.r + parent.Expression_Keying.pick.g + parent.Expression_Keying.pick.b)==0?1:(parent.Expression_Keying.pick.r + parent.Expression_Keying.pick.g + parent.Expression_Keying.pick.b))"
  temp_name2 strip_low_b
- temp_expr2 "parent.Expression_Keying.thresh_low * parent.Expression_Keying.pick.b/(parent.Expression_Keying.pick.r + parent.Expression_Keying.pick.g + parent.Expression_Keying.pick.b)"
+ temp_expr2 "parent.Expression_Keying.thresh_low * parent.Expression_Keying.pick.b/((parent.Expression_Keying.pick.r + parent.Expression_Keying.pick.g + parent.Expression_Keying.pick.b)==0?1:(parent.Expression_Keying.pick.r + parent.Expression_Keying.pick.g + parent.Expression_Keying.pick.b))"
  expr0 "r > strip_low_r ? r : 0"
  expr1 "g > strip_low_g ? g : 0"
  expr2 "b > strip_low_b ? b : 0"
@@ -15,13 +15,13 @@ Expression {
 }
 Expression {
  temp_name0 r_ratio
- temp_expr0 "abs(pick.r/(pick.r + pick.g + pick.b) -  r/(r+g+b))\ng"
+ temp_expr0 "abs(pick.r/((pick.r+pick.g+pick.b)==0?1:(pick.r+pick.g+pick.b)) -  r/((r+g+b)==0?1:(r+g+b)))"
  temp_name1 g_ratio
- temp_expr1 "abs(pick.g/(pick.r + pick.g + pick.b) -  g/(r+g+b))"
+ temp_expr1 "abs(pick.g/((pick.r+pick.g+pick.b)==0?1:(pick.r+pick.g+pick.b)) -  g/((r+g+b)==0?1:(r+g+b)))"
  temp_name2 b_ratio
- temp_expr2 "abs(pick.b/(pick.r + pick.g + pick.b) -  b/(r+g+b))"
+ temp_expr2 "abs(pick.b/((pick.r+pick.g+pick.b)==0?1:(pick.r+pick.g+pick.b)) -  b/((r+g+b)==0?1:(r+g+b)))"
  temp_name3 valid
- temp_expr3 "r_ratio < ratio.r && g_ratio < ratio.g && b_ratio < ratio.b"
+ temp_expr3 "(pick.r+pick.g+pick.b)!=0 && (r+g+b)!=0 && (ratio.r+ratio.g+ratio.b)!=0 && r_ratio < ratio.r && g_ratio < ratio.g && b_ratio < ratio.b"
  expr3 "valid ? 1 - (r_ratio + g_ratio + b_ratio)/(ratio.r + ratio.g + ratio.b) : 0\n"
  name Expression_Keying
  xpos 615

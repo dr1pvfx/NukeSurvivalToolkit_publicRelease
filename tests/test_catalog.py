@@ -27,6 +27,7 @@ def catalog(expressions=True, root=ROOT):
     menu = Toolbar()
     nuke = types.SimpleNamespace(menu=lambda _: menu, pluginAddPath=lambda _: None, load=lambda _: None)
     mocks = {p.stem: types.ModuleType(p.stem) for p in (ROOT / 'python').glob('*.py')}
+    mocks["NST_compat"].gradient_module = lambda: mocks["ColorGradientUi"]
     mocks["NST_VectorTracker"] = types.SimpleNamespace(J_VTT_Track=None, J_VTT_AddTracker=None, J_VTT_Export=None)
     source = (ROOT / 'menu.py').read_text(encoding="utf-8")
     if expressions:

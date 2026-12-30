@@ -45,7 +45,7 @@ Group {
  addUserKnob {14 coreOffsetSlider l offset R 0 100}
  coreOffsetSlider {0 0}
  addUserKnob {12 coreOffset l INVISIBLE +INVISIBLE}
- coreOffset {{parent.coreOffsetSlider.w} {parent.coreOffsetSlider.h}}
+ coreOffset {{coreOffsetSlider.w} {coreOffsetSlider.h}}
  addUserKnob {7 coreRotation l rotation R 0 360}
  addUserKnob {26 ""}
  addUserKnob {4 coreTypePick l "core type" M {"white orb" anamorphic "hot orb" prism}}
@@ -87,7 +87,7 @@ Group {
  addUserKnob {14 coronaOffsetSlider l offset R 0 100}
  coronaOffsetSlider {0 0}
  addUserKnob {12 coreCoronaOffset l INVISIBLE +INVISIBLE}
- coreCoronaOffset {{parent.coronaOffsetSlider.w} {parent.coronaOffsetSlider.h}}
+ coreCoronaOffset {{coronaOffsetSlider.w} {coronaOffsetSlider.h}}
  addUserKnob {7 coreCoronaRotation l rotation R 0 360}
  addUserKnob {26 ""}
  addUserKnob {4 coreCoronaType l "shape type" M {"single ring" "double ring" "glass hoops" "chroma hoops" "vertical stripes" "horizontal stripes" "horizontal chunky stripes" "chroma glows"}}
@@ -37579,7 +37579,7 @@ push $N91bb9400
   ypos 4616
  }
  Transform {
-  translate {{"(parent.flarePos.x + parent.coronaExtraOffset.w) >root.width ? () : 0"} {"(parent.flarePos.y + parent.coronaExtraOffset.h) >root.height ? ((-1*parent.coronaExtraSize) * (root.height - parent.flarePos.y + parent.coronaExtraOffset.h)) : 0"}}
+  translate {{"(parent.flarePos.x + parent.coronaExtraOffset.w) >root.width ? ((-1*parent.coronaExtraSize) * (root.width - parent.flarePos.x + parent.coronaExtraOffset.w)) : 0"} {"(parent.flarePos.y + parent.coronaExtraOffset.h) >root.height ? ((-1*parent.coronaExtraSize) * (root.height - parent.flarePos.y + parent.coronaExtraOffset.h)) : 0"}}
   center {{"parent.flarePos.x + parent.coronaExtraOffset.w"} {"parent.flarePos.y + parent.coronaExtraOffset.h"}}
   black_outside false
   name trans_compensate

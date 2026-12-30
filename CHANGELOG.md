@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+- Added [DasGrain 3](https://github.com/dr1pvfx/DasGrain/tree/c2de08a4979ab23d093eadddf4d38c589621d5e2) using the toolkit drop-in Group. New nodes support sampled RGB analysis, editable response curves, Blink patch scatter and mask blending. Existing embedded Groups keep their contents. This build requires no native library.
+- Optimized RadialDilate's elliptical sampling and added optional Fast Gaussian sampling to bm_OpticalLightwrap. Fixed zero frequency, flat curve ranges, input formats and shake readouts in the bm tools. Independent Noise controls remain opt-in.
+- Fixed ExponBlurSimple rebuilds, DeepSampleCount ownership checks, Emission sampling bounds and Nuke 15 compatibility for CellNoise, apEdgeCrush and the Qt gradient editor. Updated legacy expressions and cleanup callbacks across the toolkit.
+
 - bm_OpticalGlow, Glow_Exponential, apeGlow, ExponGlow and LightWrapPro offer an optional Fast Gaussian setting for selected blur radii. It is off by default. Fast sampling can change fine details and bright edges.
 - Glow_Exponential skips the tint stages at their neutral settings. The other four tools skip unused RGBA work when their intensity or wrap amounts reach zero. The two LightWrapPro branches stay independent so color bleed can still use the background.
 - Erode_Fine skips integer resampling and evaluates the sign of animated sizes on the render frame. A separate disk filter is opt-in.

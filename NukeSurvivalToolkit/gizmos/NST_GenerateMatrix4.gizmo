@@ -1,7 +1,7 @@
 Group {
  name GenerateMatrix4_
  help "Generate a Matrix4 based on a Matrix Knob. (Defaults to an identity matrix)"
- knobChanged "node = nuke.thisNode()\nknob = nuke.thisKnob()\n\nif knob.name() == \"inputChange\":\n    with node:\n        format_knob = nuke.toNode('Constant1')\['format']\n    if node.input(0):\n        format_knob.setEnabled(False)\n    else:\n        format_knob.setEnabled(True)\n"
+ knobChanged "try:\n    nuke.thisNode().name()\nexcept ValueError as exc:\n    if 'not attached' not in str(exc):\n        raise\nelse:\n    node = nuke.thisNode()\n    knob = nuke.thisKnob()\n\n    if knob.name() == \"inputChange\":\n        with node:\n            format_knob = nuke.toNode('Constant1')\['format']\n        if node.input(0):\n            format_knob.setEnabled(False)\n        else:\n            format_knob.setEnabled(True)\n"
  addUserKnob {20 Matrix4}
  addUserKnob {41 format T Constant1.format}
  addUserKnob {26 ""}

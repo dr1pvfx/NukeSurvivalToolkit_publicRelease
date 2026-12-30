@@ -15,6 +15,7 @@ Group {
  addUserKnob {22 setRef l "Set to current Frame" t "Set the Reference Frame to the current frame in the Viewer." T nuke.thisNode().knob('refFrame').setValue(nuke.frame()) +STARTLINE}
  addUserKnob {22 global_random_seed l "Global Random Seed" t "Randomize all seed values (Jitter, Shake and Float)." -STARTLINE T "n = nuke.thisNode()\nfor knob_name in ('jitterSeedRandomBtn', 'shakeSeedRandomBtn', 'floatSeedRandomBtn'):\n    k = n.knob(knob_name)\n    if k:\n        k.execute()"}
  addUserKnob {26 ""}
+ addUserKnob {6 independentNoise l "Independent Noise controls" t "Use each layer’s own amplitude and translation in Noise mode. Off keeps the original Jitter coupling." +STARTLINE}
  addUserKnob {7 globalAmt l "Global Amount" t "Control the overall amount of camera shake in one go." R 0 5}
  globalAmt 1
  addUserKnob {26 ""}
@@ -76,7 +77,7 @@ Group {
  addUserKnob {26 ""}
  addUserKnob {26 overallOutput l "" -STARTLINE T "Load these values into the curve editor to view the overall animation curve.\n"}
  addUserKnob {12 outputOverallValue l " " t "The final animation curve of your camera shake."}
- outputOverallValue {{(toggleJitter==1?jitterCTRL_fBm.translate.x:0)+(toggleShake==1?shakeCTRL_fBm.translate.x:0)+(toggleFloat==1?floatCTRL_fBm.translate.x:0)} {(toggleJitter==1?jitterCTRL_fBm.translate.y:0)+(toggleShake==1?shakeCTRL_fBm.translate.y:0)+(toggleFloat==1?floatCTRL_fBm.translate.y:0)}}
+ outputOverallValue {{(toggleJitter==1?(noiseType==2?jitterCTRL_noise.translate.x:noiseType==1?jitterCTRL_turbulence.translate.x:jitterCTRL_fBm.translate.x):0)+(toggleShake==1?(noiseType==2?shakeCTRL_noise.translate.x:noiseType==1?shakeCTRL_turbulence.translate.x:shakeCTRL_fBm.translate.x):0)+(toggleFloat==1?(noiseType==2?floatCTRL_noise.translate.x:noiseType==1?floatCTRL_turbulence.translate.x:floatCTRL_fBm.translate.x):0)} {(toggleJitter==1?(noiseType==2?jitterCTRL_noise.translate.y:noiseType==1?jitterCTRL_turbulence.translate.y:jitterCTRL_fBm.translate.y):0)+(toggleShake==1?(noiseType==2?shakeCTRL_noise.translate.y:noiseType==1?shakeCTRL_turbulence.translate.y:shakeCTRL_fBm.translate.y):0)+(toggleFloat==1?(noiseType==2?floatCTRL_noise.translate.y:noiseType==1?floatCTRL_turbulence.translate.y:floatCTRL_fBm.translate.y):0)}}
  addUserKnob {26 ""}
  addUserKnob {26 info_1 l "" +STARTLINE T "<font color='#777'><b>bm_CameraShake v4.0</b></font><font color='#555'> created by </font><b><a href=\"https://github.com/BenMcEwan/nuke_public\" style=\"color:#777;\">Ben McEwan</a></b>.<br>\n<font color='#555'>Thanks to</font> <a href=\"https://github.com/mileslauridsen\" style=\"color:#777;\">Miles Lauridsen</a><font color='#555'> &</font> <a href=\"https://www.linkedin.com/in/lukas-fabian-6a8184147/\" style=\"color:#777;\">Lukas Fabian</a><font color='#555'> for their contributions.<br>\n<b>Last updated:</b> 29th November, 2020.</font>"}
  addUserKnob {20 jitterTab l Jitter}
@@ -95,7 +96,7 @@ Group {
  addUserKnob {26 ""}
  addUserKnob {26 drg l "" +STARTLINE T "Load these values into the curve editor to view the jitter animation curve.\n"}
  addUserKnob {12 outputJitterValue l " "}
- outputJitterValue {{(jitterCTRL_fBm.translate.x)} {(jitterCTRL_fBm.translate.y)}}
+ outputJitterValue {{((noiseType==2?jitterCTRL_noise.translate.x:noiseType==1?jitterCTRL_turbulence.translate.x:jitterCTRL_fBm.translate.x))} {((noiseType==2?jitterCTRL_noise.translate.y:noiseType==1?jitterCTRL_turbulence.translate.y:jitterCTRL_fBm.translate.y))}}
  addUserKnob {26 ""}
  addUserKnob {20 shakeTab l Shake}
  addUserKnob {26 ""}
@@ -114,7 +115,7 @@ Group {
  addUserKnob {26 ""}
  addUserKnob {26 ehhkmlkjhg l "" +STARTLINE T "Load these values into the curve editor to view the shake animation curve.\n"}
  addUserKnob {12 outputShakeValue l " "}
- outputShakeValue {{(shakeCTRL_fBm.translate.x)} {(shakeCTRL_fBm.translate.y)}}
+ outputShakeValue {{((noiseType==2?shakeCTRL_noise.translate.x:noiseType==1?shakeCTRL_turbulence.translate.x:shakeCTRL_fBm.translate.x))} {((noiseType==2?shakeCTRL_noise.translate.y:noiseType==1?shakeCTRL_turbulence.translate.y:shakeCTRL_fBm.translate.y))}}
  addUserKnob {26 ""}
  addUserKnob {20 floatTab l Float}
  addUserKnob {26 ""}
@@ -133,7 +134,7 @@ Group {
  addUserKnob {26 ""}
  addUserKnob {26 wd l "" +STARTLINE T "Load these values into the curve editor to view the float animation curve.\n"}
  addUserKnob {12 outputFloatValue l " "}
- outputFloatValue {{(floatCTRL_fBm.translate.x)} {(floatCTRL_fBm.translate.y)}}
+ outputFloatValue {{((noiseType==2?floatCTRL_noise.translate.x:noiseType==1?floatCTRL_turbulence.translate.x:floatCTRL_fBm.translate.x))} {((noiseType==2?floatCTRL_noise.translate.y:noiseType==1?floatCTRL_turbulence.translate.y:floatCTRL_fBm.translate.y))}}
  addUserKnob {26 ""}
 }
  CheckerBoard2 {
@@ -844,7 +845,7 @@ set N6ae53700 [stack 0]
   bfreq {{parent.jitterCTRL_fBm.bfreq}}
  }
  Transform {
-  translate {{noise((base-base(refFrame))*(shakeSpeed/bfreq)+base(refFrame),2.5,3.5)*jitterTranslate.w*globalAmt*jitterAmt} {noise(2.5,(base2-base2(refFrame))*(shakeSpeed/bfreq)+base2(refFrame),3.5)*jitterTranslate.h*globalAmt*jitterAmt}}
+  translate {{noise((base-base(refFrame))*(shakeSpeed/bfreq)+base(refFrame),2.5,3.5)*(parent.independentNoise?shakeTranslate.w:jitterTranslate.w)*globalAmt*(parent.independentNoise?shakeAmt:jitterAmt)} {noise(2.5,(base2-base2(refFrame))*(shakeSpeed/bfreq)+base2(refFrame),3.5)*(parent.independentNoise?shakeTranslate.h:jitterTranslate.h)*globalAmt*(parent.independentNoise?shakeAmt:jitterAmt)}}
   rotate {{noise(((frame-refFrame)*shakeSpeed)+shakeSeed+refFrame,shakeOctaves,.5)*shakeRotate*globalAmt*shakeAmt}}
   scale {1 1}
   center {{toggleShake==1?((noise(noise((base-base(refFrame))*(shakeSpeed/bfreq)+base(refFrame),2.5,3.5))*input.width)+input.width/2):(input.width/2)*globalAmt*shakeAmt} {toggleShake==1?((noise(noise((base-base(refFrame))*(shakeSpeed/bfreq)+base(refFrame),2.5,3.5))*input.height)+input.height/2):(input.height/2)*globalAmt*shakeAmt}}
@@ -868,7 +869,7 @@ set N6ae53700 [stack 0]
   bfreq {{parent.shakeCTRL_fBm.bfreq}}
  }
  Transform {
-  translate {{noise((base-base(refFrame))*(floatSpeed/bfreq)+base(refFrame),2.5,3.5)*jitterTranslate.w*globalAmt*jitterAmt} {noise(2.5,(base2-base2(refFrame))*(floatSpeed/bfreq)+base2(refFrame),3.5)*jitterTranslate.h*globalAmt*jitterAmt}}
+  translate {{noise((base-base(refFrame))*(floatSpeed/bfreq)+base(refFrame),2.5,3.5)*(parent.independentNoise?floatTranslate.w:jitterTranslate.w)*globalAmt*(parent.independentNoise?floatAmt:jitterAmt)} {noise(2.5,(base2-base2(refFrame))*(floatSpeed/bfreq)+base2(refFrame),3.5)*(parent.independentNoise?floatTranslate.h:jitterTranslate.h)*globalAmt*(parent.independentNoise?floatAmt:jitterAmt)}}
   rotate {{noise((base-base(refFrame))*(floatSpeed/bfreq)+base(refFrame),floatOctaves,.5)*floatRotate*globalAmt*floatAmt}}
   scale {1 1}
   center {{toggleFloat==1?((noise(noise((base-base(refFrame))*(floatSpeed/bfreq)+base(refFrame),2.5,3.5))*input.width)+input.width/2):(input.width/2)*globalAmt*floatAmt} {toggleFloat==1?((noise(noise((base-base(refFrame))*(floatSpeed/bfreq)+base(refFrame),2.5,3.5))*input.height)+input.height/2):(input.height/2)*globalAmt*floatAmt}}

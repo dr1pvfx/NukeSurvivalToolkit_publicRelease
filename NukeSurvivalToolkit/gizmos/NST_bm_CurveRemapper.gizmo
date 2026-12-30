@@ -2,14 +2,14 @@ Group {
  inputs 0
  name bm_CurveRemapper
  help "A simple, albeit handy tool to remap animation curves from arbitrary values to something more sensible & controllable. Made to help tackle the random output from the curve tool."
- knobChanged "n = nuke.thisNode()\nif n\['curve_input'].isAnimated() == True:\n n\['curve_minimum'].setEnabled(True)\n n\['curve_maximum'].setEnabled(True)\n n\['new_minimum'].setEnabled(True)\n n\['new_maximum'].setEnabled(True)\n n\['helpText_02'].setEnabled(True)\n n\['curve_output'].setEnabled(True)\nelse:\n n\['curve_minimum'].setEnabled(False)\n n\['curve_maximum'].setEnabled(False)\n n\['new_minimum'].setEnabled(False)\n n\['new_maximum'].setEnabled(False)\n n\['helpText_02'].setEnabled(False)\n n\['curve_output'].setEnabled(False)\n"
+ knobChanged "n=nuke.thisNode()\nk=nuke.thisKnob()\nif k is None or k.name() in ('curve_input','showPanel','inputChange','name'):\n    active=n\['curve_input'].isAnimated()\n    for key in ('curve_minimum','curve_maximum','new_minimum','new_maximum','helpText_02','curve_output'):\n        if n\[key].enabled()!=active:\n            n\[key].setEnabled(active)\n"
  tile_color 0x232323ff
  selected true
  addUserKnob {20 userTab l Options}
  addUserKnob {26 ""}
  addUserKnob {26 helpText_01 l "" +STARTLINE T "I N P U T  A N I M A T I O N  C U R V E  H E R E :\n"}
  addUserKnob {7 curve_input l "Animation Curve" t "Paste animation, or expression-link another knob here to start..."}
- addUserKnob {22 autoMinMax l "Find Minimum and Maximum Curve Values" t "This button will bake the input animation / expression, and find the min & max values of the curve. These values will be auto-set in the appropriate knobs below." T "#Bake expression link.\nname = nuke.thisNode().name()+\".curve_input\"\nnuke.animation(name, \"generate\", (nuke.knob('first_frame'), nuke.knob('last_frame'), \".01\", \"y\", name))\n\n#Adds python into expression knob, which evalutes and finds the answer\nnuke.thisNode().knob('curve_minimum').setExpression(\"\[python min((key.y for key in nuke.thisNode().knob('curve_input').animation(0).keys()))]\")\nnuke.thisNode().knob('curve_maximum').setExpression(\"\[python max((key.y for key in nuke.thisNode().knob('curve_input').animation(0).keys()))]\")\n\n#Remove the expression\nnuke.thisNode().knob('curve_minimum').clearAnimated()\nnuke.thisNode().knob('curve_maximum').clearAnimated()" +STARTLINE}
+ addUserKnob {22 autoMinMax l "Find Minimum and Maximum Curve Values" t "This button will bake the input animation / expression, and find the min & max values of the curve. These values will be auto-set in the appropriate knobs below." T "import math\nn=nuke.thisNode()\ncurve=n\['curve_input']\nfirst,last=nuke.root().firstFrame(),nuke.root().lastFrame()\nif curve.isAnimated() and first<=last:\n    path=n.fullName()+'.curve_input'\n    saved=curve.toScript()\n    try:\n        nuke.animation(path,'generate',(str(first),str(last),'.01','y',path))\n        animation=curve.animation(0)\n        if animation is None:\n            raise ValueError('The input has no animation keys')\n        keys=animation.keys()\n        if not keys:\n            raise ValueError('The frame range contains no curve keys')\n        low=high=keys\[0].y\n        for key in keys:\n            y=key.y\n            if not math.isfinite(y):\n                raise ValueError('The input contains non-finite curve values')\n            if y<low: low=y\n            if y>high: high=y\n    except Exception:\n        curve.clearAnimated()\n        curve.fromScript(saved)\n        raise\n    for name,value in (('curve_minimum',low),('curve_maximum',high)):\n        n\[name].clearAnimated()\n        n\[name].setValue(value)\n" +STARTLINE}
  addUserKnob {26 ""}
  addUserKnob {7 curve_minimum l "Curve Minimum" t "Minimum value of the input curve.\n(use the button above to auto-set this value)" +DISABLED}
  addUserKnob {7 curve_maximum l "Curve Maximum" t "Maximum value of the input curve.\n(use the button above to auto-set this value)" +DISABLED}
@@ -20,7 +20,7 @@ Group {
  addUserKnob {26 ""}
  addUserKnob {26 helpText_02 l "" +STARTLINE +DISABLED T "O U T P U T  R E M A P P E D  C U R V E  F R O M  H E R E :\n"}
  addUserKnob {7 curve_output l Output t "Your remapped animation curve!" +DISABLED}
- curve_output {{lerp(curve_minimum,new_minimum,curve_maximum,new_maximum,curve_input)}}
+ curve_output {{curve_minimum==curve_maximum?new_minimum:lerp(curve_minimum,new_minimum,curve_maximum,new_maximum,curve_input)}}
  addUserKnob {26 ""}
  addUserKnob {26 version_info l "" +STARTLINE T "<font color='#666'><b>bm_CurveRemapper v2.0</b> created by <a href='https://www.benmcewan.com/blog' style=\"color: #888;\"><b>Ben McEwan</b></a>.<br> <b>Last updated:</b> 28th August, 2020.<br>\n"}
 }
