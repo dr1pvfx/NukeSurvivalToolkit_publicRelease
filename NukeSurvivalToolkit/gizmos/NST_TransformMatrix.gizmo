@@ -1,6 +1,6 @@
 Group {
  name TransformMatrix
- knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\n\nmatrix = n\['matrix'].value()\n\n\nif (int(n\['visualize'].getValue()) == 1):\n    matrix.translationOnly()\nelif (int(n\['visualize'].getValue()) == 2):\n    matrix.rotationOnly()\nelif (int(n\['visualize'].getValue()) == 3):\n    matrix.scaleOnly()\nelif (int(n\['visualize'].getValue()) == 4):\n    matrix.scaleAndRotationOnly()\n\nif (n\['transpose'].getValue() == 1):\n    matrix.transpose()\nn.node(\"Matrix1\")\['matrix'].setValue(matrix)"
+ knobChanged "try:\n    nuke.thisNode().name()\nexcept ValueError as exc:\n    if 'not attached' not in str(exc):\n        raise\nelse:\n    n = nuke.thisNode()\n    k = nuke.thisKnob()\n\n    matrix = n\['matrix'].value()\n\n\n    if (int(n\['visualize'].getValue()) == 1):\n        matrix.translationOnly()\n    elif (int(n\['visualize'].getValue()) == 2):\n        matrix.rotationOnly()\n    elif (int(n\['visualize'].getValue()) == 3):\n        matrix.scaleOnly()\n    elif (int(n\['visualize'].getValue()) == 4):\n        matrix.scaleAndRotationOnly()\n\n    if (n\['transpose'].getValue() == 1):\n        matrix.transpose()\n    n.node(\"Matrix1\")\['matrix'].setValue(matrix)"
  tile_color 0xa57aaa00
  selected true
  addUserKnob {20 Transform}

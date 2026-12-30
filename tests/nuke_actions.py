@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import sys
+import tempfile
 import traceback
 from unittest.mock import MagicMock, patch
 
@@ -119,14 +120,38 @@ def test_glow():
         assert node.node("Artist") == marker
         assert merge.input(2) == mask
         assert sum(n.Class() == "Blur" for n in node.nodes()) == steps
-        assert all(merge.input(i if i < 2 else i + 1) for i in range(steps))
-
+        # A preserved artist mask or connection can leave gaps between assigned sockets.
+        images = [merge.input(i) for i in range(merge.inputs()) if i != 2 and merge.input(i)]
+        assert len(images) == steps
+        assert all(image.Class() == "Multiply" for image in images)
+        blurs = {image.input(0).name() for image in images if image.input(0).Class() == "Blur"}
+        assert len(blurs) == steps
 
     with node:
         custom = nuke.nodes.Grade()
         merge.setInput(1, custom)
     node["s"].setValue(6)
     assert merge.input(1) == custom and merge.input(2) == mask
+
+
+def rendered_sample(n, channel):
+    with tempfile.TemporaryDirectory() as work:
+        path = work + "/probe.exr"
+        w = nuke.nodes.Write(
+            inputs=[n],
+            file=path,
+            file_type="exr",
+            datatype="32 bit float",
+            channels="all",
+            raw=True,
+        )
+        nuke.execute(w, 1, 1)
+        assert not w.treeHasError()
+        source = nuke.nodes.Read(file=path, raw=True)
+        value = source.sample(channel, 8.5, 8.5)
+        for t in (w, source):
+            nuke.delete(t)
+        return value
 
 
 def test_limit():
@@ -141,7 +166,8 @@ def test_limit():
     copy = node.node("CopyLimit")
     for channel, value in (("rgba.alpha", 0.6), ("rgba.red", 0.2)):
         node["limit_channel"].setValue(channel)
-        assert abs(copy.sample("rgba.alpha", 8.5, 8.5) - value) < 1e-5, channel
+        with node:
+            assert abs(rendered_sample(copy, "rgba.alpha") - value) < 1e-5, channel
 
 
 def test_loop():
@@ -347,8 +373,8 @@ def test_deep_count():
         assert last["id"].value() == count, (count, last.name(), last["id"].value())
         assert abs(last["sum"].value() - (1 - 0.9 ** count)) < 1e-6
         assert "deepSample.count" in node.channels()
-        assert node.sample("deepSample.count", 8.5, 8.5) == 1
-        assert abs(node.sample("rgba.red", 8.5, 8.5) - 127 / 255) < 1e-6
+        assert rendered_sample(node, "deepSample.count") == 1
+        assert abs(rendered_sample(node, "rgba.red") - 127 / 255) < 1e-6
 
 
 

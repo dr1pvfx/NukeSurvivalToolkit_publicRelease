@@ -24,7 +24,7 @@ Group {
  addUserKnob {26 ""}
  addUserKnob {26 website l "" +STARTLINE T "<a href=\"http://www.xaviermartinvfx.com\"><span style=\"color:#C8C8C8;\">www.xaviermartinvfx.com</span></a>"}
  addUserKnob {26 space4_1 l "" +STARTLINE T <br>}
- addUserKnob {22 version l <center>version</center> T "nuke.message('X_Soften Gizmo <i>v1.0</i><br><b>Xavier Martín © 2017</b>')" +STARTLINE}
+ addUserKnob {22 version l <center>version</center> T "nuke.message('X_Sharpen Gizmo <i>v1.0</i><br><b>Xavier Martín © 2017</b>')" +STARTLINE}
  addUserKnob {22 help_documentation l <center>?</center> -STARTLINE T "nuke.message('You can find more documentation<br>on <a href=\"http://www.nukepedia.com/blink/filters/x_sharpen\"><span style=\"color:#BCBCBC;\">Nukepedia</span></a> or my <a href=\"http://www.xaviermartinvfx.com/x_sharpen/\"><span style=\"color:#BCBCBC;\">website</span></a>.')"}
 }
  Input {
@@ -33,6 +33,7 @@ Group {
   xpos 2960
   ypos -660
  }
+set sourceImage [stack 0]
  Unpremult {
   channels all
   alpha -rgba.alpha
@@ -105,24 +106,24 @@ push $Na1860e00
 set Na1861880 [stack 0]
  Blur {
   channels rgba
-  size {{parent.radius/parent.quality}}
+  size {{parent.radius/max(1,parent.quality)}}
   filter box
   crop false
   name Blur1
   xpos 3260
   ypos -310
-  disable {{parent.radius/parent.quality<=1}}
+  disable {{parent.radius/max(1,parent.quality)<=1}}
  }
 push $Na1861880
  BlinkScript {
   inputs 2
   ProgramGroup 1
-  KernelDescription "1 \"FastWeightedBlur\" iterate componentWise 7db38cadf585143162376d5e48625a8d4ef028893bbb529123eef77a2122fd98 3 \"src\" Read Point \"downres\" Read Ranged2D \"dst\" Write Point 4 \"Radius\" Float 1 AAAAAA== \"bias\" Float 1 AAAAAA== \"Quality\" Int 1 AAAAAA== \"luma\" Int 1 AAAAAA=="
-  kernelSource "kernel FastWeightedBlur : public ImageComputationKernel<eComponentWise>\n\{\n  Image<eRead, eAccessPoint, eEdgeClamped> src;\n  Image<eRead, eAccessRanged2D, eEdgeClamped> downres;\n  Image<eWrite, eAccessPoint> dst;\n\n  param:\n    float Radius;\n    float bias;\n    int Quality;\n    int luma;\n\n  void init() \{\n    downres.setRange(-Radius*Quality,-Radius*Quality,Radius*Quality,Radius*Quality);\n  \}\n\n  void process(int c) \{\n    int channel = 0;\n    if(luma==0)\n      channel = c;\n    if(c==channel) \{\n      float sum = 0.0f;\n      float sumWeight = 0.0f;\n      float source = src();\n      float weight = 0.0f;\n      float sample = 0.0f;\n      for(int j = -Quality; j <= Quality; j++) \{\n        for(int i = -Quality; i <= Quality; i++) \{\n          sample = downres(int(Radius*i),int(Radius*j));\n          weight = 1.0/(pow(bias*(sample-source),2)+1);\n          sum += sample*weight;\n          sumWeight += weight;\n        \}\n      \}\n      dst() = sum/sumWeight;\n    \}\n  \}\n\};"
+  KernelDescription "3 \"FastWeightedBlur\" iterate componentWise c0321b2303180c6f6fc8ae2052a745409577845a94c6fefb82e37187ebd53e28 3 \"src\" Read Point \"downres\" Read Ranged2D \"dst\" Write Point 4 \"Radius\" Float 1 AAAAAA== \"bias\" Float 1 AAAAAA== \"Quality\" Int 1 AAAAAA== \"luma\" Int 1 AAAAAA== 4 \"Radius\" 1 1 Default \"bias\" 1 1 Default \"Quality\" 1 1 Default \"luma\" 1 1 Default 2 \"downresrangeMin\" Int 2 1 AAAAAAAAAAA= \"downresrangeMax\" Int 2 1 AAAAAAAAAAA="
+  kernelSource "kernel FastWeightedBlur : public ImageComputationKernel<eComponentWise>\n\{\n  Image<eRead, eAccessPoint, eEdgeClamped> src;\n  Image<eRead, eAccessRanged2D, eEdgeClamped> downres;\n  Image<eWrite, eAccessPoint> dst;\n\n  param:\n    float Radius;\n    float bias;\n    int Quality;\n    int luma;\n\n  void init() \{\n    downres.setRange(-Radius*Quality,-Radius*Quality,Radius*Quality,Radius*Quality);\n  \}\n\n  void process(int c) \{\n    int channel = 0;\n    if(luma==0)\n      channel = c;\n    if(c==channel) \{\n      float sum = 0.0f;\n      float sumWeight = 0.0f;\n      float source = src();\n      float weight = 0.0f;\n      float sample = 0.0f;\n      for(int j = -Quality; j <= Quality; j++) \{\n        for(int i = -Quality; i <= Quality; i++) \{\n          sample = downres(int(Radius*i),int(Radius*j));\n          float delta = bias*(sample-source);\n          weight = 1.0/((delta*delta)+1);\n          sum += sample*weight;\n          sumWeight += weight;\n        \}\n      \}\n      dst() = sumWeight > 0.0f ? sum/sumWeight : source;\n    \} else \{\n      dst() = src();\n    \}\n  \}\n\};"
   rebuild ""
-  FastWeightedBlur_Radius {{max(parent.radius/parent.quality,1)}}
+  FastWeightedBlur_Radius {{max(parent.radius/max(1,parent.quality),1)}}
   FastWeightedBlur_bias {{parent.bias}}
-  FastWeightedBlur_Quality {{min(parent.quality,radius)}}
+  FastWeightedBlur_Quality {{min(max(1,parent.quality),max(0,parent.radius))}}
   FastWeightedBlur_luma {{parent.luma_only}}
   rebuild_finalise ""
   name BlinkScript1
@@ -131,10 +132,10 @@ push $Na1861880
  }
  MergeExpression {
   inputs 2
-  expr0 Br==0?0:((Ar/Br)**sharpen)*Br
-  expr1 Bg==0?0:((Ag/Bg)**sharpen)*Bg
-  expr2 Bb==0?0:((Ab/Bb)**sharpen)*Bb
-  expr3 Ba==0?0:((Aa/Ba)**sharpen)*Ba
+  expr0 Br==0?0:(Ar/Br<0&&sharpen!=int(sharpen)?Ar:((Ar/Br)**sharpen)*Br)
+  expr1 Bg==0?0:(Ag/Bg<0&&sharpen!=int(sharpen)?Ag:((Ag/Bg)**sharpen)*Bg)
+  expr2 Bb==0?0:(Ab/Bb<0&&sharpen!=int(sharpen)?Ab:((Ab/Bb)**sharpen)*Bb)
+  expr3 Ba==0?0:(Aa/Ba<0&&sharpen!=int(sharpen)?Aa:((Aa/Ba)**sharpen)*Ba)
   name MergeExpression2
   xpos 3160
   ypos -210
@@ -177,6 +178,14 @@ push $N8979500
   name Premult1
   xpos 3160
   ypos -66
+ }
+push $sourceImage
+ Switch {
+  inputs 2
+  which {{parent.sharpen!=0&&parent.radius!=0}}
+  name SkipZero
+  xpos 3160
+  ypos -27
  }
  Output {
   name Output1

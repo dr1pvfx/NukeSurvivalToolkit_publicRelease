@@ -75,3 +75,23 @@ python3 tests/check_results.py "$out/audit.jsonl" "$out/actions.jsonl" "$out/pix
 ```
 
 Retain the JSONL captures and logs privately for diagnosis. Logs can contain machine paths. The original upstream diagnostics are expected in the reference run and should be reviewed separately.
+
+## Dual-version filter regressions
+
+Run `tests/dual_actions.py` in a fresh, empty Nuke 15.0v1 or 17.1v2 terminal. It registers the local plugin paths, creates synthetic images and uses temporary float EXRs. It clears the graph between tests.
+
+```sh
+"$NUKE" --safe -i -t -m 2 "$PWD/tests/dual_actions.py"
+```
+
+Six cases cover ExponGlow and both embedded LightWrapPro blur banks. They check single-step averages, RGBA reference values, repeated step and Include Original changes, inserted artist branches, extra masks and dependent nodes, and script reopening. The two LightWrapPro groups keep their own radius laws.
+
+The 11 revised Groups also passed a separate local comparison against their original toolkit versions on both Nuke builds. Each run checked 54 synthetic 32-bit image cases including input counts, bounding boxes, formats, auxiliary channels and one save/reopen per tool. The maximum difference across these ordinary cases was under 0.000006. Additional crop and overscan comparisons for GuidedBlur were within 0.000044. Near-singular HDR input, animated sign corrections and explicit alternative modes can differ by design.
+
+## Toolkit integration checks
+
+The same audit, action and pixel drivers also support 15.0v1. Set `NST_VERSION=15.0v1` for the Nuke processes and pass `--version 15.0v1` to check_results.py. Keep each version's captures in a separate directory. The offscreen Qt test above uses the 17.1v2 Python environment.
+
+Run `tests/expon_simple.py` in a fresh terminal like dual_actions.py. It checks generated inputs, mask routing, Average normalization and artist connections after a rebuild. The action suite uses rendered float EXRs to check channel changes after edits.
+
+The DasGrain 3 Group comes from [the toolkit drop-in at c2de08a](https://github.com/dr1pvfx/DasGrain/blob/c2de08a4979ab23d093eadddf4d38c589621d5e2/dasgrain/dropin/NST_DasGrain.gizmo). When updating, compare the installed file to that artifact. Run the standalone project's `dasgrain/verify_reads.py` against a temporary copy with this Group as `BDE_DasGrain.nk`. It checks real EXR inputs, pixel aspect, response curves and repeated analysis after scatter.

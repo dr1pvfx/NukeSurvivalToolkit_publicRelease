@@ -5,6 +5,19 @@ All notable changes to the Nuke Survival Toolkit are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- Added [DasGrain 3](https://github.com/dr1pvfx/DasGrain/tree/c2de08a4979ab23d093eadddf4d38c589621d5e2) using the toolkit drop-in Group. New nodes support sampled RGB analysis, editable response curves, Blink patch scatter and mask blending. Existing embedded Groups keep their contents. This build requires no native library.
+- Optimized RadialDilate's elliptical sampling and added optional Fast Gaussian sampling to bm_OpticalLightwrap. Fixed zero frequency, flat curve ranges, input formats and shake readouts in the bm tools. Independent Noise controls remain opt-in.
+- Fixed ExponBlurSimple rebuilds, DeepSampleCount ownership checks, Emission sampling bounds and Nuke 15 compatibility for CellNoise, apEdgeCrush and the Qt gradient editor. Updated legacy expressions and cleanup callbacks across the toolkit.
+
+- bm_OpticalGlow, Glow_Exponential, apeGlow, ExponGlow and LightWrapPro offer an optional Fast Gaussian setting for selected blur radii. It is off by default. Fast sampling can change fine details and bright edges.
+- Glow_Exponential skips the tint stages at their neutral settings. The other four tools skip unused RGBA work when their intensity or wrap amounts reach zero. The two LightWrapPro branches stay independent so color bleed can still use the background.
+- Erode_Fine skips integer resampling and evaluates the sign of animated sizes on the render frame. A separate disk filter is opt-in.
+- GuidedBlur uses packed moments and a regularized RGB solve, with compatibility handling for overscan and optional extended matte support.
+- ColorSmear, FractalBlur, X_Sharpen and Chromatik reduce redundant work and guard invalid settings.
+- Glow_Exponential uses one multi-input sum. bm_OpticalGlow guards invalid aspect ratios and division counts. apeGlow, ExponGlow and both LightWrapPro banks preserve separately connected nodes while rebuilding blur steps.
+
 ## [2.2.1] - Nuke 17.1v2 compatibility fork
 
 [Every gizmo and script, including unchanged files](docs/TOOLS.md) · [Reproduce the checks](docs/TESTING.md)

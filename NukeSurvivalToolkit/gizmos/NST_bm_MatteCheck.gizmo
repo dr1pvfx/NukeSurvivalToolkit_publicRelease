@@ -71,8 +71,8 @@ set N88b0400 [stack 0]
  }
  CheckerBoard2 {
   inputs 0
-  format {{{input.format}}}
-  boxsize {{chkSize}}
+  format {{{parent.input0.format}}}
+  boxsize {{chkSize>0?chkSize:1}}
   color0 {0.1000000015 0.1000000015 0.1000000015 1}
   color2 {0.1000000015 0.1000000015 0.1000000015 1}
   linecolor 0
@@ -144,6 +144,7 @@ push $N8a73f40
 push $N89ea730
  Constant {
   inputs 0
+  format {{{parent.input0.format}}}
   color {{overlayColour.r} {overlayColour.g} {overlayColour.b} {curve}}
   name Constant1
   xpos -345

@@ -177,7 +177,7 @@ push $N19c32900
  Grade {
   inputs 1+1
   channels rgba
-  add {{parent.tc*(clamp(1/clamp(parent.NoOp1.avb/(parent.ir+1)),0,1000000))-parent.sc*(clamp(1/clamp(parent.NoOp1.avb/(parent.ir+1)),0,1000000))} {parent.tc*(clamp(1/clamp(parent.NoOp1.avb/(parent.ir+1)),0,1000000))-parent.sc*(clamp(1/clamp(parent.NoOp1.avb/(parent.ir+1)),0,1000000))} {parent.tc*(clamp(1/clamp(parent.NoOp1.avb/(parent.ir+1)),0,1000000))-parent.sc*(clamp(1/clamp(parent.NoOp1.avb/(parent.ir+1)),0,1000000))} {curve}}
+  add {{parent.tc*((parent.NoOp1.avb<=0||parent.ir<=-1?0:clamp(1/clamp(parent.NoOp1.avb/(parent.ir+1)),0,1000000)))-parent.sc*((parent.NoOp1.avb<=0||parent.ir<=-1?0:clamp(1/clamp(parent.NoOp1.avb/(parent.ir+1)),0,1000000)))} {parent.tc*((parent.NoOp1.avb<=0||parent.ir<=-1?0:clamp(1/clamp(parent.NoOp1.avb/(parent.ir+1)),0,1000000)))-parent.sc*((parent.NoOp1.avb<=0||parent.ir<=-1?0:clamp(1/clamp(parent.NoOp1.avb/(parent.ir+1)),0,1000000)))} {parent.tc*((parent.NoOp1.avb<=0||parent.ir<=-1?0:clamp(1/clamp(parent.NoOp1.avb/(parent.ir+1)),0,1000000)))-parent.sc*((parent.NoOp1.avb<=0||parent.ir<=-1?0:clamp(1/clamp(parent.NoOp1.avb/(parent.ir+1)),0,1000000)))} {curve}}
   black_clamp false
   unpremult {{{parent.despillGreen.unpremult}}}
   name despillBlue
@@ -199,7 +199,7 @@ push $N19c32900
  Grade {
   inputs 1+1
   channels rgba
-  add {{parent.tc*(clamp(1/clamp(parent.NoOp1.avg/(parent.ir+1)),0,inf))-parent.sc*(clamp(1/clamp(parent.NoOp1.avg/(parent.ir+1)),0,inf))} {parent.tc*(clamp(1/clamp(parent.NoOp1.avg/(parent.ir+1)),0,inf))-parent.sc*(clamp(1/clamp(parent.NoOp1.avg/(parent.ir+1)),0,inf))} {parent.tc*(clamp(1/clamp(parent.NoOp1.avg/(parent.ir+1)),0,inf))-parent.sc*(clamp(1/clamp(parent.NoOp1.avg/(parent.ir+1)),0,inf))} {curve}}
+  add {{parent.tc*((parent.NoOp1.avg<=0||parent.ir<=-1?0:clamp(1/clamp(parent.NoOp1.avg/(parent.ir+1)),0,inf)))-parent.sc*((parent.NoOp1.avg<=0||parent.ir<=-1?0:clamp(1/clamp(parent.NoOp1.avg/(parent.ir+1)),0,inf)))} {parent.tc*((parent.NoOp1.avg<=0||parent.ir<=-1?0:clamp(1/clamp(parent.NoOp1.avg/(parent.ir+1)),0,inf)))-parent.sc*((parent.NoOp1.avg<=0||parent.ir<=-1?0:clamp(1/clamp(parent.NoOp1.avg/(parent.ir+1)),0,inf)))} {parent.tc*((parent.NoOp1.avg<=0||parent.ir<=-1?0:clamp(1/clamp(parent.NoOp1.avg/(parent.ir+1)),0,inf)))-parent.sc*((parent.NoOp1.avg<=0||parent.ir<=-1?0:clamp(1/clamp(parent.NoOp1.avg/(parent.ir+1)),0,inf)))} {curve}}
   black_clamp false
   unpremult -rgba.alpha
   name despillGreen

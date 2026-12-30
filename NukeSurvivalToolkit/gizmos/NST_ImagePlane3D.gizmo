@@ -334,7 +334,7 @@ set N7c6fb240 [stack 0]
   xpos 2535
   ypos 572
   addUserKnob {20 User}
-  addUserKnob {22 "set reference frame" -STARTLINE T "nuke.thisGroup()\['refFrame'].setValue(nuke.frame())"}
+  addUserKnob {22 "set reference frame" -STARTLINE T "nuke.thisGroup()\['refFrame'].setValue(nuke.root()\['frame'].value())"}
  }
 push $N7c6fb240
  CornerPin2D {
@@ -354,7 +354,7 @@ push $N7c6fb240
   xpos 2394
   ypos 572
   addUserKnob {20 User}
-  addUserKnob {22 "set reference frame" -STARTLINE T "nuke.thisGroup()\['refFrame'].setValue(nuke.frame())"}
+  addUserKnob {22 "set reference frame" -STARTLINE T "nuke.thisGroup()\['refFrame'].setValue(nuke.root()\['frame'].value())"}
  }
  Switch {
   inputs 2
@@ -394,7 +394,7 @@ set N8c6f4770 [stack 0]
   xpos 2073
   ypos 582
   addUserKnob {20 User}
-  addUserKnob {22 "set reference frame" -STARTLINE T "nuke.thisGroup()\['refFrame'].setValue(nuke.frame())"}
+  addUserKnob {22 "set reference frame" -STARTLINE T "nuke.thisGroup()\['refFrame'].setValue(nuke.root()\['frame'].value())"}
  }
 push $N8c6f4770
  CornerPin2D {
@@ -414,7 +414,7 @@ push $N8c6f4770
   xpos 1933
   ypos 583
   addUserKnob {20 User}
-  addUserKnob {22 "set reference frame" -STARTLINE T "nuke.thisGroup()\['refFrame'].setValue(nuke.frame())"}
+  addUserKnob {22 "set reference frame" -STARTLINE T "nuke.thisGroup()\['refFrame'].setValue(nuke.root()\['frame'].value())"}
  }
  Switch {
   inputs 2

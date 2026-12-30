@@ -16,6 +16,7 @@ def check():
     import NST_compat
 
     nuke = types.ModuleType("nuke")
+    nuke.NUKE_VERSION_MAJOR = 17
     nuke.thisNode = lambda: node
     scripts = types.ModuleType("nukescripts")
     scripts.panels = types.ModuleType("panels")

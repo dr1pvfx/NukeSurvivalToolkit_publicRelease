@@ -47,7 +47,7 @@ set N1ad284d0 [stack 0]
   cliptype none
   replace true
   invert true
-  area {{"width/2 * (1 - parent.size)"} {height/2-(parent.img_format?height:width)/(2*parent.aspect)*parent.size} {"width/2 * (1 + parent.size)"} {height/2+(parent.img_format?height:width)/(2*parent.aspect)*parent.size}}
+  area {{"width/2 * (1 - parent.size)"} {height/2-(parent.img_format?height:width)/(2*(parent.aspect==0?0.001:parent.aspect))*parent.size} {"width/2 * (1 + parent.size)"} {height/2+(parent.img_format?height:width)/(2*(parent.aspect==0?0.001:parent.aspect))*parent.size}}
   name Radial1
   xpos 254
   ypos -142
@@ -62,7 +62,7 @@ set N1ad284d0 [stack 0]
  }
  Gamma {
   channels alpha
-  value {{1/parent.falloff}}
+  value {{1/(parent.falloff==0?0.001:parent.falloff)}}
   name Gamma1
   xpos 254
   ypos 46

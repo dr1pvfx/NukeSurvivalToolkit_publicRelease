@@ -28,7 +28,7 @@ Group {
  addUserKnob {26 ""}
  addUserKnob {6 outputmask l "Output smear mask?" +STARTLINE}
  outputmask true
- addUserKnob {26 smearmask_description l " (uses 'smearmask.a' channel - handy for regraining later)" -STARTLINE}
+ addUserKnob {26 smearmask_description l " (uses 'smearmask.red' channel - handy for regraining later)" -STARTLINE}
  addUserKnob {26 ""}
  addUserKnob {26 RestoreDetail l "Restore Detail"}
  addUserKnob {7 sharpness l Sharpness R 0 10}
@@ -213,7 +213,7 @@ push $N90229a10
 push $N90229a10
  Switch {
   inputs 2
-  which {{"\[value parent.already_premulted]" i}}
+  which {{parent.already_premulted}}
   name Switch1
   note_font Verdana
   xpos -1073
@@ -276,7 +276,7 @@ push $N904833c0
  }
  Dilate {
   channels alpha
-  size {{"\[value parent.dilate_mask]" i}}
+  size {{parent.dilate_mask}}
   name Dilate2
   note_font Verdana
   xpos -71
@@ -292,13 +292,15 @@ push $N904833c0
   ypos 394
  }
  Clamp {
+  channels alpha
   name Clamp2
   note_font Verdana
   xpos -71
   ypos 432
  }
  Blur {
-  size {{"\[value parent.blur_mask]" i}}
+  size {{parent.blur_mask}}
+  channels alpha
   name Blur13
   note_font Verdana
   xpos -71
@@ -319,7 +321,7 @@ push $N900c27b0
  }
  Dilate {
   channels alpha
-  size {{"-\[value parent.dilate_mask]" i}}
+  size {{-parent.dilate_mask}}
   name Dilate4
   note_font Verdana
   xpos 85
@@ -344,13 +346,15 @@ push $N900c27b0
   ypos 392
  }
  Clamp {
+  channels alpha
   name Clamp8
   note_font Verdana
   xpos 85
   ypos 430
  }
  Blur {
-  size {{"\[value parent.blur_mask]" i}}
+  size {{parent.blur_mask}}
+  channels alpha
   name Blur17
   note_font Verdana
   xpos 85
@@ -364,7 +368,7 @@ push $N900c27b0
  }
  Switch {
   inputs 2
-  which {{"\[value parent.xor_edge_detect]" i}}
+  which {{parent.xor_edge_detect}}
   name Switch3
   note_font Verdana
   xpos 7
@@ -411,6 +415,7 @@ set N902a8b10 [stack 0]
  }
  Switch {
   inputs 2
+  which {{"!\[exists parent.input1]"}}
   name Switch4
   note_font Verdana
   xpos 1011
@@ -418,7 +423,7 @@ set N902a8b10 [stack 0]
  }
  FilterErode {
   channels alpha
-  size {{"\[value parent.pre_choke]" i}}
+  size {{parent.pre_choke}}
   name FilterErode2
   note_font Verdana
   xpos 1011
@@ -426,7 +431,7 @@ set N902a8b10 [stack 0]
  }
  Grade {
   channels alpha
-  blackpoint {{"\[value parent.pre_contrast]"}}
+  blackpoint {{parent.pre_contrast}}
   whitepoint {{"1-\[value parent.pre_contrast]"}}
   black_clamp false
   name Grade19
@@ -448,7 +453,7 @@ set N902a8b10 [stack 0]
   ypos 471
  }
  Blur {
-  size {{"\[value parent.pre_blur]" i}}
+  size {{parent.pre_blur}}
   name Blur8
   note_font Verdana
   xpos 1011
@@ -461,7 +466,7 @@ set N902a8b10 [stack 0]
   ypos 643
  }
  Blur {
-  size {{"\[value parent.post_blur]" i}}
+  size {{parent.post_blur}}
   name Blur20
   note_font Verdana
   xpos 1011
@@ -510,7 +515,7 @@ push $N90428e90
 set N903ec410 [stack 0]
 push $N903ec410
  Blur {
-  size {{"\[value parent.sharpness]" i}}
+  size {{parent.sharpness}}
   name Blur1
   xpos -728
   ypos 211
@@ -552,6 +557,7 @@ push $N902a8b10
  }
  Switch {
   inputs 2
+  which {{"!\[exists parent.input1]"}}
   name Switch5
   note_font Verdana
   xpos 7
@@ -566,7 +572,7 @@ push $N902a8b10
   inputs 2
   operation multiply
   output {rgba.red rgba.green rgba.blue -rgba.alpha}
-  mix {{"\[value parent.amount]"}}
+  mix {{parent.amount}}
   name Merge4
   xpos -588
   ypos 1352
@@ -601,7 +607,7 @@ set N9049be20 [stack 0]
 push $N9049be20
  Switch {
   inputs 2
-  which {{"\[value parent.output_premulted]" i}}
+  which {{parent.output_premulted}}
   name Switch2
   note_font Verdana
   xpos -1238
@@ -627,7 +633,7 @@ add_layer {smearmask smearmask.red}
 push $N8ff7fde0
  Switch {
   inputs 2
-  which {{"\[value parent.outputmask]"}}
+  which {{parent.outputmask}}
   name Switch6
   note_font Verdana
   selected true

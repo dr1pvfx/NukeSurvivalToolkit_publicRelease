@@ -1,8 +1,8 @@
 Group {
  name DasGrain
  help "DasGrain makes regraining as simple as clicking a few buttons.\n\nFollow the steps in the Help tab and you'll have a perfect regrain in no time!"
- onCreate "import random\n\ntestimonials = \[\n    \"Such an elegant solution, love it!\",\n    \"Your gizmo is beyond expectation\",\n    \"Totally awesome!\",\n    \"DasGrain is officially the best thing ever\",\n    \"It's really working!\",\n    \"Das bringt Tr&auml;nen in meine Augen\",\n    \"DasGrain is the salvation we waited for\",\n    \"I save a lot of time, and definitely my nerves :)\",\n    \"It's alright\",\n    \"My new favourite node, thanks!<br>Having said that, ...\"\n    ]\n\nnode = nuke.thisNode()\nnode\['testimonial'].setValue('<br><br><br><i>&laquo;%s&raquo;</i><br>&mdash; anonymous<br><br>' % random.choice(testimonials))\nnode\['box'].setFlag(nuke.NO_ANIMATION)"
- knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\n\nif k.name() == 'box':\n    this_frame = nuke.frame()\n    n\['sample_frame'].setValue(this_frame)\n\nif k.name() == 'scatter':\n    n\['divider04'].setVisible(k.value() == False)\n    n\['divider05'].setVisible(k.value() == True)"
+ onCreate "nuke.thisNode()\['box'].setFlag(nuke.NO_ANIMATION)"
+ knobChanged "def _bde_grain_changed(node, knob):\n    if knob.name() == 'box':\n        node\['sample_frame'].setValue(nuke.frame())\n    elif knob.name() == 'scatter':\n        node\['divider04'].setVisible(not knob.value())\n        node\['divider05'].setVisible(knob.value())\n_bde_grain_changed(nuke.thisNode(), nuke.thisKnob())"
  tile_color 0x7f7f7fff
  selected true
  addUserKnob {20 DasGrain_tab l DasGrain}
@@ -17,19 +17,21 @@ Group {
  addUserKnob {41 camera_colorspace l camera t "set this to the camera native linear space" T OCIOColorSpace1.out_colorspace}
  addUserKnob {26 text_2 l " " T " "}
  addUserKnob {26 level l "<strong>Degrain amount"}
- addUserKnob {78 luminance t "Leave this at 1 if you're working on a completely degrained plate.\n\nIn case you decided to leave some luminance grain in the degrained plate (use the DegrainHelper node for this!), set this to the same value as in the DegrainHelper in order to compensate.\n\nIf the luminance degrain amount was set to 0.8, this needs to be set to 0.8 as well.\n\nYou need to select a mask of all elements that cover the plate, otherwise the grain of whole comp will be too strong " n 1}
+ addUserKnob {78 luminance t "Nonpositive settings bypass compensation. Leave this at 1 if you're working on a completely degrained plate.\n\nIn case you decided to leave some luminance grain in the degrained plate (use the DegrainHelper node for this!), set this to the same value as in the DegrainHelper in order to compensate.\n\nIf the luminance degrain amount was set to 0.8, this needs to be set to 0.8 as well.\n\nYou need to select a mask of all elements that cover the plate, otherwise the grain of whole comp will be too strong " n 1}
  luminance 1
  addUserKnob {26 divider01 l " "}
  addUserKnob {41 degrain_amount_mask l "degrain amount mask" t "Use this channel from the mask input to specify in what area of the comp the missing luminance grain needs to be compensated." T Multiply1.maskChannelMask}
  addUserKnob {41 invert_mask l invert -STARTLINE T Multiply1.invert_mask}
  addUserKnob {26 spacer02 l " " T " "}
  addUserKnob {26 divider02 l <strong>Analyze}
+ addUserKnob {4 analysis_method l method t "Balanced, Quick and Detailed fit robust RGB curves from stratified pixel samples. Classic scans whole frames for each brightness bin." M {Balanced Quick Detailed Classic}}
+ addUserKnob {4 curve_shape l "response" t "Rising pools dips caused by noise. Measured keeps them, including highlight roll-off. Applies to sampled methods." M {Rising Measured}}
  addUserKnob {3 number_of_frames l "number of frames" t "Set the number of sample frames to be spread across the input range.\n\nMore frames lead to higher accuracy.\n\nIf there are particularly bright or dark frames, set them manually in the knob below to make sure they are part of the analysis.\n\nIf you want to set all sample frames manually, set this to 0 and add the frames in the knob below."}
  number_of_frames 10
  addUserKnob {1 additional_frames l "additional frames" t "Set additional frames like this:\n\n1001,1020,1053 (single frames)\n1020-1040 (frame ranges)\n1020-1040x4 (frame ranges with step)"}
- addUserKnob {3 sample_count l "sample count" t "The samples are spread across the sample range (which gets calculated automatically) based on the AlexaV3LogC curve. This results in more samples in the dark areas and less samples in the brights.\n\nMore samples lead to a more detailed response curve (while the accuracy is limited by the quality of the degrain)."}
+ addUserKnob {3 sample_count l "brightness bins" t "Maximum points per RGB curve. Sparse bins are merged. Classic uses the original exposure bins."}
  sample_count 20
- addUserKnob {22 analyze l Analyze t "this is where the magic happens" T "import base64\nthis = nuke.thisNode()\n\n\ndef _sample_count(this):\n    \"\"\"returns the sample count\"\"\"\n\n    sample_count = int(this\['sample_count'].value())\n\n    if sample_count <= 0:\n        raise RuntimeError('Enter a sample count greater than 0')\n\n    else:\n        return sample_count\n\n\ndef _generate_frame_list(this):\n    \"\"\"converts the frames submitted by the user into a list\"\"\"\n\n    frame_list = \[]\n    number_of_frames = int(this\['number_of_frames'].value())\n    additional_frames = this\['additional_frames'].value()\n\n    if number_of_frames < 1 and not additional_frames:\n        raise RuntimeError('Either set the number of frames > 0\\nor define additional frames')\n\n    first_frame = max(this.input(1).firstFrame(), this.input(2).firstFrame())\n    last_frame = min(this.input(1).lastFrame(), this.input(2).lastFrame())\n\n    if number_of_frames > 0:\n        distance = (last_frame - first_frame) / (number_of_frames)\n        frame = first_frame + distance / 2\n\n        for x in range(number_of_frames):\n            int_frame = int(round(frame))\n            if int_frame not in frame_list:\n                frame_list.append(int_frame)\n\n            frame += distance\n\n    frange = nuke.FrameRanges(additional_frames.split(','))\n\n    for r in frange:\n        for f in r:\n            if f >= first_frame and f <= last_frame:\n                if f not in frame_list:\n                    frame_list.append(f)\n\n    frame_list.sort()\n\n    return frame_list\n\n\ndef _setup_for_multiframe(frame_list):\n    \"\"\" arranges all sample frames next to each other, starting at frame 0\n    and sets the frame number knob of the FrameBlend node\"\"\"\n\n    time_warp = nuke.toNode('TimeWarp1')\n    time_warp\['lookup'].clearAnimated()\n    time_warp\['lookup'].setAnimated()\n    anim_list = \[]\n\n    for n, frame in enumerate(frame_list):\n        anim_list.append(nuke.AnimationKey(n, frame))\n\n    anim = time_warp\['lookup'].animation(0)\n    anim.addKey(anim_list)\n\n    frame_blend = nuke.toNode('FrameBlend1')\n    frame_blend\['endframe'].setValue(len(frame_list)-1)\n\n\ndef _generate_sample_list(sample_count, sample_range, sample_radius):\n    \"\"\"generate a list of sample values spread equally between the\n    min and max values of the sample range\"\"\"\n\n    sample_list = \[]\n\n    for item in range(0, sample_count):\n        sample_list.append(float(item) / sample_count * (sample_range\[1] - sample_range\[0]) + sample_range\[0] + sample_radius)\n\n    return sample_list\n\n\ndef _get_sample_range(channel, channel_list, frame_list):\n    \"\"\" samples the minimum and maximum values of the given frame range and\n    sets the sample range to those values\"\"\"\n\n    curve_tool = nuke.toNode('CurveTool_Range')\n    min_knob = curve_tool\['minlumapixvalue']\n    max_knob = curve_tool\['maxlumapixvalue']\n\n    min_knob.setAnimated()\n    max_knob.setAnimated()\n\n    curve_tool\['channels'].setValue(channel)\n\n    nuke.execute(curve_tool, nuke.FrameRanges(frame_list))\n\n    index = channel_list.index(channel)\n    min_list = \[key.y for key in min_knob.animation(index).keys()]\n    max_list = \[key.y for key in max_knob.animation(index).keys()]\n\n    min_value = min(min_list)\n    max_value = max(max_list)\n\n    min_knob.clearAnimated()\n    max_knob.clearAnimated()\n    curve_tool\['minlumapixdata'].clearAnimated()\n    curve_tool\['maxlumapixdata'].clearAnimated()\n\n    return \[min_value, max_value]\n\n\ndef _sample_it(keyer, curve_tool, sample, sample_radius):\n    \"\"\"analyze the grain level per channel and sample value in the sample range\"\"\"\n\n    keyer\['temp_expr0'].setValue(str(sample - sample_radius))\n    keyer\['temp_expr1'].setValue(str(sample + sample_radius))\n\n    intensity_knob = curve_tool\['intensitydata']\n    intensity_knob.clearAnimated()\n    intensity_knob.setAnimated()\n\n    nuke.execute(curve_tool, nuke.frame(), nuke.frame())\n    sample_values = intensity_knob.value()\n    intensity_knob.clearAnimated()\n\n    return sample_values\n\n\ndef check_inputs(this):\n    if this.input(1) is None:\n        raise RuntimeError('no plate connected')\n\n    if this.input(2) is None:\n        raise RuntimeError('no degrained plate connected')\n\n    def format_tuple(node):\n        return node.format().width(), node.format().height(), node.format().pixelAspect()\n\n    if format_tuple(this.input(1)) != format_tuple(this.input(2)):\n        raise RuntimeError(\"Format missmatch: Make sure the formats of plate and degrained plate match.\")\n\n\ndef start(this):\n    \"\"\"let's do this!\"\"\"\n\n    check_inputs(this)\n\n    with this:\n        frame_list = _generate_frame_list(this)\n        _setup_for_multiframe(frame_list)\n        sample_count = _sample_count(this)\n\n        blank = base64.b64decode('cmVkIHtjdXJ2ZX0KZ3JlZW4ge2N1cnZlfQpibHVlIHtjdXJ2ZX0=').decode('ascii')\n\n        lut = nuke.toNode('Sampler1')\['lut']\n        lut.fromScript(blank)\n\n        channel_list = \['red', 'green', 'blue']\n\n        keyer = nuke.toNode('Expression2')\n        copy = nuke.toNode('Copy2')\n\n        curve_tool = nuke.toNode('CurveTool')\n        pixel = curve_tool\['ROI'].value()\[2] * curve_tool\['ROI'].value()\[3]\n\n        task = nuke.ProgressTask('Analysing...')\n        step = 100.0 / 3 / sample_count\n        progress = step\n\n        time_warp = nuke.toNode('TimeWarp1')\n        frame_blend = nuke.toNode('FrameBlend1')\n\n        time_warp\['disable'].setValue(False)\n        frame_blend\['disable'].setValue(False)\n\n        for channel in channel_list:\n            task.setMessage('\{\} range'.format(channel))\n\n            copy\['from0'].setValue('rgba.\{\}'.format(channel))\n\n            sample_range = _get_sample_range(channel, channel_list, frame_list)\n            sample_radius = (sample_range\[1] - sample_range\[0]) / sample_count / 2\n            sample_list = _generate_sample_list(sample_count, sample_range, sample_radius)\n\n            for sample in sample_list:\n                if task.isCancelled():\n                    return\n\n                task.setProgress(int(progress))\n\n                sample_values = _sample_it(keyer, curve_tool, sample, sample_radius)\n\n                task.setMessage('\{\} channel at \{\}'.format(channel, round(sample, 2)))\n\n                if sample_values\[3] * pixel >= 10:\n                    lut.setValueAt(sample_values\[0] / sample_values\[3], sample_values\[1] / sample_values\[3], channel_list.index(channel))\n\n                progress += step\n\n        time_warp\['lookup'].clearAnimated()\n        time_warp\['disable'].setValue(True)  # hopefully prevents slowing down the comp\n        frame_blend\['disable'].setValue(True)  # hopefully prevents slowing down the comp\n\n    del task\n\n\nstart(this)\n" +STARTLINE}
+ addUserKnob {22 analyze l Analyze t "Use the native analyzer when installed. Other hosts fall back to Python. Cancel keeps the previous curves." T "def _bde_analyze(node):\n    \"\"\"Embedded in the Analyze button. Only analysis can load the native reader.\"\"\"\n\n    import math\n\n    import nuke\n    \"\"\"Fit grain amplitude from signed camera-space residuals. Pure Python.\"\"\"\n\n    import math\n    import random\n\n\n    def positions(width, height, budget, frame):\n        # Jittered strata avoid locking to a Bayer or compression grid. Share y\n        # within each band to reuse Nuke's scanline cache. Never touch global RNG.\n        rng = random.Random(frame ^ 0xD45)\n        nx = min(width, budget, max(1, round(math.sqrt(budget * width / height))))\n        ny = min(height, max(1, budget // nx))\n        for j in range(ny):\n            y = rng.randrange(j * height // ny, (j + 1) * height // ny) + 0.5\n            yield \[\n                (rng.randrange(i * width // nx, (i + 1) * width // nx) + 0.5, y)\n                for i in range(nx)\n            ]\n\n\n    def positive_sum(values):\n        # Match the native compensated sum across Python versions. All terms\n        # are nonnegative. One ulp at half the total can move a median knot.\n        total = correction = 0.0\n        for value in values:\n            updated = total + value\n            if total >= value:\n                correction += (total - updated) + value\n            else:\n                correction += (value - updated) + total\n            total = updated\n        return total + correction\n\n\n    def weighted_median(values, weight):\n        cumulative = 0.0\n        for value, w in sorted(values):\n            cumulative += w\n            if cumulative >= 0.5 * weight:\n                return value\n        raise ValueError(\"No samples\")\n\n\n    def amplitude(bucket):\n        weight = positive_sum(w for _, _, w in bucket)\n        # An isolated HDR outlier must not move the last point several stops.\n        x = weighted_median(((x, w) for x, _, w in bucket), weight)\n        centre = weighted_median(((d, w) for _, d, w in bucket), weight)\n        deviations = \[(abs(d - centre), w) for _, d, w in bucket]\n        # Bound hot pixels and detail left by a denoiser at ~3.5 Gaussian sigma.\n        # Retain mean absolute deviation units for external normalized grain.\n        limit = 5.2 * weighted_median(deviations, weight)\n        if limit <= 0:\n            # In a quantized image the median can sit on one of two codes.\n            # Retain supported variation but reject isolated deviant pixels.\n            nonzero = \[(d, w) for d, w in deviations if d]\n            support = positive_sum(w for _, w in nonzero)\n            if support < max(4, 0.1 * weight):\n                return None\n            limit = weighted_median(nonzero, support)\n        scale = positive_sum(min(d, limit) * w for d, w in deviations) / weight\n        return x, scale, weight\n\n\n    def fit(rows, samples, rising=True):\n        if len(rows) < 32 or positive_sum(w for _, _, w in rows) < 16:\n            raise ValueError(\n                \"Too few valid measurements. Increase sampling or widen the mask.\"\n            )\n        rows.sort(key=lambda row: row\[0])\n        # A signed logarithmic axis preserves resolution near black. Clip the\n        # bin range, not the measurements. Isolated highlights join the last bin.\n        low = math.asinh(rows\[len(rows) // 1000]\[0] / 0.01)\n        high = math.asinh(rows\[-1 - len(rows) // 1000]\[0] / 0.01)\n        count = min(samples, max(1, len(rows) // 48)) if high > low else 1\n        scale = count / (high - low) if count > 1 else 0\n        bins = \[\[] for _ in range(count)]\n        for row in rows:\n            index = int((math.asinh(row\[0] / 0.01) - low) * scale)\n            bins\[max(0, min(count - 1, index))].append(row)\n        # Merge thin bins before estimating scale. Use both support and weight\n        # to avoid fitting a near-transparent mask or a handful of bright pixels.\n        groups, pending = \[], \[]\n        for bucket in bins:\n            pending.extend(bucket)\n            if len(pending) >= 48 and positive_sum(w for _, _, w in pending) >= 24:\n                groups.append(pending)\n                pending = \[]\n        if not groups:\n            groups.append(pending)\n        elif pending:\n            groups\[-1].extend(pending)\n        points = \[p for p in map(amplitude, groups) if p]\n        if not points:\n            raise ValueError(\"No varying grain. Check the original and degrained inputs.\")\n        if not rising:\n            return \[(x, y) for x, y, _ in points]\n        # Pool adjacent inversions by sample weight. Keep the original x positions\n        # so the editable curve still describes the measured exposure range.\n        blocks = \[]\n        for _, y, weight in points:\n            blocks.append((y, weight, 1))\n            while len(blocks) > 1 and blocks\[-2]\[0] > blocks\[-1]\[0]:\n                b, wb, nb = blocks.pop()\n                a, wa, na = blocks.pop()\n                blocks.append(((a * wa + b * wb) / (wa + wb), wa + wb, na + nb))\n        values = \[y for y, _, size in blocks for _ in range(size)]\n        return \[(p\[0], y) for p, y in zip(points, values)]\n\n\n\n    def frames_for(node, first, last):\n        if last < first:\n            raise ValueError(\"Plate and degrained plate have no frames in common.\")\n        count = int(node\[\"number_of_frames\"].value())\n        if not 0 <= count <= 4096:\n            raise ValueError(\"Use 0–4096 automatic frames.\")\n        frames = set()\n        if count:\n            # Keep v1.8's cumulative rounding, including halfway cases.\n            distance = (last - first) / count\n            frame = first + distance / 2\n            for _ in range(count):\n                frames.add(round(frame))\n                frame += distance\n\n        for item in node\[\"additional_frames\"].value().split(\",\"):\n            if not item.strip():\n                continue\n            span = nuke.FrameRange(item.strip())\n            step = abs(span.increment())\n            if not step:\n                raise ValueError(\"Frame step cannot be zero.\")\n            # Clip before expanding, preserving the stride of descending ranges too.\n            start, end = sorted((span.first(), span.last()))\n            start, end = max(first, start), min(last, end)\n            start += (span.first() - start) % step\n            extra = range(start, end + 1, step)\n            if len(extra) > 4096:\n                raise ValueError(\"Choose at most 4096 frames. Try a larger step.\")\n            frames.update(extra)\n            if len(frames) > 4096:\n                raise ValueError(\"Choose at most 4096 frames. Try a larger step.\")\n        if not frames:\n            raise ValueError(\"Select frames inside the common plate range.\")\n        return sorted(frames)\n\n\n    def sample_range(tool, frames, channel, index):\n        low, high = tool\[\"minlumapixvalue\"], tool\[\"maxlumapixvalue\"]\n        tool\[\"channels\"].setValue(channel)\n        for knob in (low, high):\n            knob.clearAnimated()\n            knob.setAnimated()\n        nuke.execute(tool, nuke.FrameRanges(frames))\n        bounds = \[]\n        for knob, reduce in ((low, min), (high, max)):\n            keys = knob.animation(index).keys()  # Nuke AnimationKeys, not a mapping\n            values = \[key.y for key in keys]\n            if len(values) != len(frames) or not all(map(math.isfinite, values)):\n                raise ValueError(\"No finite brightness range for \" + channel)\n            bounds.append(reduce(values))\n        return bounds\n\n\n    def measure(node, frames, samples, task):\n        warp, blend = node.node(\"TimeWarp1\"), node.node(\"FrameBlend1\")\n        scan, average = node.node(\"CurveTool_Range\"), node.node(\"CurveTool\")\n        keyer, copy = node.node(\"Expression2\"), node.node(\"Copy2\")\n        intensity = average\[\"intensitydata\"]\n        x, y, r, t = average\[\"ROI\"].value()\n        area = (r - x) * (t - y)\n        if area <= 0:\n            raise ValueError(\"Empty analysis region.\")\n        # These are private working knobs. Do not retain frame curves, measured\n        # extrema or intermediate keyer values in the artist's saved script.\n        scratch = \[\n            warp\[\"lookup\"],\n            blend\[\"endframe\"],\n            copy\[\"from0\"],\n            scan\[\"channels\"],\n            scan\[\"minlumapixvalue\"],\n            scan\[\"maxlumapixvalue\"],\n            scan\[\"minlumapixdata\"],\n            scan\[\"maxlumapixdata\"],\n            keyer\[\"temp_expr0\"],\n            keyer\[\"temp_expr1\"],\n            intensity,\n        ]\n        saved = \[(knob, knob.toScript()) for knob in scratch]\n        curves = \[]\n        try:\n            # One frame needs neither temporal operator.\n            warp\[\"disable\"].setValue(len(frames) == 1)\n            blend\[\"disable\"].setValue(len(frames) == 1)\n            if len(frames) > 1:\n                warp\[\"lookup\"].clearAnimated()\n                warp\[\"lookup\"].setAnimated()\n                keys = \[nuke.AnimationKey(i, frame) for i, frame in enumerate(frames)]\n                warp\[\"lookup\"].animation(0).addKey(keys)\n                blend\[\"endframe\"].setValue(len(frames) - 1)\n            at = frames\[0] if len(frames) == 1 else nuke.frame()\n            for index, channel in enumerate((\"red\", \"green\", \"blue\")):\n                if task.isCancelled():\n                    return None\n                task.setMessage(channel + \" range\")\n                copy\[\"from0\"].setValue(\"rgba.\" + channel)\n                low, high = sample_range(scan, frames, channel, index)\n                radius = (high - low) / samples / 2\n                # A constant channel has only one distinct sample interval.\n                bins = samples if high > low else 1\n                points = \{\}\n                for i in range(bins):\n                    if task.isCancelled():\n                        return None\n                    task.setMessage(f\"\{channel\}  \{i + 1\}/\{bins\}\")\n                    task.setProgress(int(100 * (index + i / bins) / 3))\n                    centre = i / bins * (high - low) + low + radius\n                    keyer\[\"temp_expr0\"].setValue(str(centre - radius))\n                    keyer\[\"temp_expr1\"].setValue(str(centre + radius))\n                    intensity.clearAnimated()\n                    intensity.setAnimated()\n                    nuke.execute(average, at, at)\n                    grain, level, _, weight = intensity.value()\n                    if not all(map(math.isfinite, (grain, level, weight))):\n                        raise ValueError(\"Non-finite grain sample in \" + channel)\n                    if weight * area >= 10:\n                        points\[level / weight] = grain / weight\n                if not points:\n                    raise ValueError(\n                        f\"No usable \{channel\} samples. Check the mask and degrain.\"\n                    )\n                keys = \" \".join(f\"x\{x\} \{y\}\" for x, y in sorted(points.items()))\n                curves.append(channel + \" \{curve \" + keys + \"\}\")\n            return \"\\n\".join(curves)\n        finally:\n            warp\[\"disable\"].setValue(True)\n            blend\[\"disable\"].setValue(True)\n            for knob, script in saved:\n                knob.clearAnimated()\n                knob.fromScript(script)\n\n\n    def native_factory():\n        \"\"\"Match the exact host build. Never search a comp's working directory.\"\"\"\n        import os\n        import platform\n        import sys\n\n        if sys.platform != \"darwin\" or platform.machine() != \"arm64\":\n            return None\n        directory = os.environ.get(\n            \"BDE_DASGRAIN_NATIVE_DIR\",\n            os.path.expanduser(\"~/Library/Application Support/BDE/DasGrain/3\"),\n        )\n        if not os.path.isabs(directory):\n            raise ValueError(\"BDE_DASGRAIN_NATIVE_DIR must be an absolute path.\")\n        name = \"BDEGrainAnalyze3_\" + nuke.NUKE_VERSION_STRING.replace(\".\", \"_\")\n        path = os.path.join(directory, name + \".dylib\")\n        if not os.path.isfile(path):\n            return None\n        nuke.load(path)\n        return getattr(nuke.nodes, name)\n\n\n    def native_curves(payload, frames, bins):\n        # The receipt is written once, after all frames and fits succeed. Validate\n        # every numeric field before assembling any Nuke curve script.\n        from itertools import pairwise\n\n        if payload.startswith(\"error \"):\n            raise ValueError(payload\[6:])\n        fields = payload.split(\"|\")\n        if len(fields) != 4 or \[int(f) for f in fields\[0].split()] != frames:\n            raise RuntimeError(\"Incomplete native analysis. Previous curves retained.\")\n        curves = \[]\n        for channel, values in zip((\"red\", \"green\", \"blue\"), fields\[1:]):\n            numbers = list(map(float, values.split()))\n            if (\n                not 2 <= len(numbers) <= 2 * bins\n                or len(numbers) % 2\n                or not all(map(math.isfinite, numbers))\n            ):\n                raise RuntimeError(\"Invalid native \" + channel + \" response.\")\n            points = list(zip(numbers\[::2], numbers\[1::2]))\n            if any(y <= 0 for x, y in points) or any(\n                x >= next_x for (x, _), (next_x, _) in pairwise(points)\n            ):\n                raise RuntimeError(\"Invalid native curve coordinates.\")\n            keys = \" \".join(f\"x\{x\} \{y\}\" for x, y in points)\n            curves.append(channel + \" \{curve \" + keys + \"\}\")\n        return \"\\n\".join(curves)\n\n\n    def native_measure(node, factory, frames, bins, target, task, mask):\n        task.setMessage(f\"Native RGB analysis • \{len(frames)\} frames\")\n        if task.isCancelled():\n            return None\n        # Keep temporary node edits out of Undo. The artist's final curve edit\n        # happens after this scope, with the original undo state restored.\n        nuke.Undo.disable()\n        try:\n            reader = factory(inputs=\[node.node(\"CleanProbe\"), node.node(\"GrainProbe\")])\n            try:\n                reader\[\"frame_count\"].setValue(len(frames))\n                reader\[\"target\"].setValue(target)\n                reader\[\"bins\"].setValue(bins)\n                reader\[\"mask_mode\"].setValue(mask)\n                reader\[\"rising\"].setValue(node\[\"curve_shape\"].value() == \"Rising\")\n                if task.isCancelled():\n                    return None\n                nuke.execute(reader, nuke.FrameRanges(frames), views=\[nuke.thisView()])\n                if task.isCancelled():\n                    return None\n                if reader.treeHasError():\n                    raise RuntimeError(\"Native analysis input failed.\")\n                return native_curves(reader\[\"result\"].value(), frames, bins)\n            finally:\n                nuke.delete(reader)\n        finally:\n            nuke.Undo.enable()\n\n\n    def robust_measure(node, frames, samples, task, quality):\n        total = \{\"Quick\": 12000, \"Balanced\": 32000, \"Detailed\": 128000\}\[quality]\n        if len(frames) > 512:\n            raise ValueError(\"Use up to 512 frames for sampled analysis.\")\n        budget = min(65536, max(256, total // len(frames)))\n        width, height = node.input(1).width(), node.input(1).height()\n        if width <= 0 or height <= 0:\n            raise ValueError(\"Invalid image dimensions.\")\n        clean = node.node(\"CleanProbe\")\n        grain = node.node(\"GrainProbe\")\n        masked = node.node(\"ChannelMerge1\")\[\"A\"].value() != \"none\"\n        invert = node\[\"invert_1\"].value()\n        if masked and node.input(3) is None:\n            raise ValueError(\"Connect the analysis mask or set it to none.\")\n        factory = native_factory()\n        if factory is not None:\n            return native_measure(\n                node,\n                factory,\n                frames,\n                samples,\n                total,\n                task,\n                (2 if invert else 1) if masked else 0,\n            )\n        nuke.tprint(\"DasGrain • No matching native reader. Analyzing with Python.\")\n        # Nuke 15 can cache a previous render's channel request. A one-pixel\n        # request also resets a previous Node.sample read failure on retry.\n        reader = node.node(\"ProbeRequest\")\n        scratch = reader\[\"intensitydata\"]\n        saved = scratch.toScript()\n        requests = \[probe\[\"temp_expr0\"] for probe in (clean, grain)]\n        previous = \[knob.toScript() for knob in requests]\n        channels = (\"red\", \"green\", \"blue\")\n        data = \[\[], \[], \[]]\n        try:\n            for i, frame in enumerate(frames):\n                if task.isCancelled():\n                    return None\n                task.setMessage(f\"Sampling frame \{frame\}  (\{i + 1\}/\{len(frames)\})\")\n                task.setProgress(int(i * 90 / len(frames)))\n                # Nuke caches the first sample context until a knob changes.\n                # Invalidate both leaf ops before explicitly sampling this frame.\n                if i == 0 and nuke.NUKE_VERSION_MAJOR != 15:\n                    nuke.execute(reader, frame, frame)\n                for knob in requests:\n                    knob.setValue(f\"(\{frame\})\")\n                if nuke.NUKE_VERSION_MAJOR == 15:\n                    nuke.execute(reader, frame, frame)\n                pixels = \[\n                    point\n                    for row in positions(width, height, budget, frame)\n                    for point in row\n                ]\n                if masked:\n                    weights = \[clean.sample(\"alpha\", x, y, frame=frame) for x, y in pixels]\n                    if invert:\n                        weights = \[1.0 - w for w in weights]\n                else:\n                    weights = \[1.0] * len(pixels)\n                levels = \[\n                    (\n                        clean.sample(\"red\", x, y, frame=frame),\n                        clean.sample(\"green\", x, y, frame=frame),\n                        clean.sample(\"blue\", x, y, frame=frame),\n                    )\n                    for x, y in pixels\n                ]\n                initial = sum(map(len, data))\n                for j, ((x, y), level, weight) in enumerate(zip(pixels, levels, weights)):\n                    if j % 2048 == 0 and task.isCancelled():\n                        return None\n                    if weight <= 0 or not math.isfinite(weight):\n                        continue\n                    for k, channel in enumerate(channels):\n                        residual = grain.sample(channel, x, y, frame=frame)\n                        if residual and math.isfinite(residual) and math.isfinite(level\[k]):\n                            data\[k].append((level\[k], residual, min(weight, 1.0)))\n                # Node.sample can return zeros and only flag a failed Read on\n                # the input tree. A masked frame with no support is otherwise valid.\n                if clean.treeHasError() or grain.treeHasError():\n                    raise RuntimeError(f\"Analysis input failed on frame \{frame\}.\")\n                if sum(map(len, data)) == initial and not masked:\n                    raise ValueError(\n                        f\"No residual on frame \{frame\}. Check the plate and degrain or exclude this frame.\"\n                    )\n        finally:\n            scratch.clearAnimated()\n            scratch.fromScript(saved)\n            for knob, value in zip(requests, previous):\n                knob.fromScript(value)\n        curves = \[]\n        for i, channel in enumerate(channels):\n            if task.isCancelled():\n                return None\n            task.setMessage(\"Fitting \" + channel)\n            task.setProgress(90 + i * 3)\n            try:\n                points = fit(data\[i], samples, node\[\"curve_shape\"].value() == \"Rising\")\n            except ValueError as exc:\n                raise ValueError(f\"\{channel\}: \{exc\}\") from exc\n            keys = \" \".join(f\"x\{x\} \{y\}\" for x, y in points)\n            curves.append(channel + \" \{curve \" + keys + \"\}\")\n        return \"\\n\".join(curves)\n\n\n    def analyze(node):\n        plate, clean = node.input(1), node.input(2)\n        if plate is None or clean is None:\n            raise ValueError(\"Connect plate and degrained plate.\")\n\n        def geometry(image):\n            fmt = image.format()\n            return fmt.width(), fmt.height(), fmt.pixelAspect()\n\n        if geometry(plate) != geometry(clean):\n            raise ValueError(\"Plate and degrained plate formats must match.\")\n        samples = int(node\[\"sample_count\"].value())\n        if not 1 <= samples <= 1024:\n            raise ValueError(\"Use 1–1024 brightness samples.\")\n        frames = frames_for(\n            node,\n            max(plate.firstFrame(), clean.firstFrame()),\n            min(plate.lastFrame(), clean.lastFrame()),\n        )\n        if not node\[\"analyze\"].enabled():\n            return\n        node\[\"analyze\"].setEnabled(False)\n        try:\n            task = nuke.ProgressTask(\"DasGrain • Analyze\")\n            method = node\[\"analysis_method\"].value()\n            with node:\n                if method == \"Classic\":\n                    result = measure(node, frames, samples, task)\n                else:\n                    result = robust_measure(node, frames, samples, task, method)\n                if result is None or task.isCancelled():\n                    return\n                # One knob change synchronizes both ColorLookups via Sampler1.\n                # Nothing touches the artist's curves until all channels succeed.\n                lut = node.node(\"Sampler1\")\[\"lut\"]\n                old = lut.toScript()\n                try:\n                    lut.fromScript(result)\n                except Exception:\n                    lut.fromScript(old)\n                    raise\n                task.setProgress(100)\n        finally:\n            node\[\"analyze\"].setEnabled(True)\n    analyze(node)\n_bde_analyze(nuke.thisNode())\n" +STARTLINE}
  addUserKnob {26 divider03 l " "}
  addUserKnob {41 analysis_mask l "analysis mask" t "Use this channel from the mask input to control what area of the plate will be analyzed.\n\nUsefull if the degrain is obviously bad in some areas." T ChannelMerge1.A}
  addUserKnob {6 invert_1 l invert -STARTLINE}
@@ -40,23 +42,25 @@ Group {
  addUserKnob {6 external_grain l "use external grain" t "Use external grain from a second DasGrain, with the output set to 'normalised grain', to replace masked area.\nConnect it to the 'external grain' input of this DasGrain (it's a bit hidden on the left side of the node)." +STARTLINE}
  addUserKnob {26 divider04 l <strong>Scatter}
  addUserKnob {26 divider05 l <strong>Scatter +HIDDEN T "<span style=\"color:red\">Make sure you're sampling an area without any plate detail.</a>"}
- addUserKnob {6 scatter l activate t "Activates the scatter function. It generates a new grain based on the plate grain in the sample box using a Voronoi noise." +STARTLINE}
+ addUserKnob {6 scatter l activate t "Resample normalized grain inside the sample box on the held frame." +STARTLINE}
  addUserKnob {41 useGPUIfAvailable l "Use GPU if available" -STARTLINE T VoronoiScatter.useGPUIfAvailable}
+ addUserKnob {4 scatter_mode l pattern t "Patch blend keeps RGB samples together, rotates seams and blends overlapping cells. Fast Voronoi uses fewer candidates. Classic retains the original pattern." M {"Patch blend" "Fast Voronoi" "Classic Voronoi"}}
  addUserKnob {15 box l "sample box" t "Define an area that is used as a source for the scatter function. The plate grain in this area should be as even as possible, without any visible detail."}
  box {100 100 500 300}
  addUserKnob {3 sample_frame l "sample frame" t "The frame at which the grain is being sampled. Is set automatically once the sample box is changed." +DISABLED}
  sample_frame 1
  addUserKnob {4 stereo l "stereo behaviour" t "randomize offset per view: same voronoy pattern for all views, but different offset\n\nrandomize pattern per view: different voronoy pattern for every view" M {none "randomize offset per view" "randomize pattern per view" ""}}
  addUserKnob {26 spacer06 l "" +STARTLINE T " "}
- addUserKnob {6 overlay l "overlay cell pattern" t "Overlay the cell pattern of the voronoy noise. Useful to check where the seams are and if distortion or blending is necessary." +STARTLINE}
- addUserKnob {7 cell_size l "cell size" t "Cell size of the scatter. Shoudn't be too small, as lower grain frequencies might break.\nCan't be too big either, to prevent it from breaking the border of the samplebox (will error if it does)." R 5 100}
+ addUserKnob {6 overlay l "overlay cell pattern" t "Show the patch boundaries. Turn off before rendering." +STARTLINE}
+ addUserKnob {7 cell_size l "cell size" t "Larger cells preserve low frequencies. Patch blend fits the sample box automatically." R 1 200}
  cell_size 40
  addUserKnob {26 spacer07 l "" +STARTLINE T " "}
  addUserKnob {20 concealer l "edge concealer" n 1}
  concealer 0
- addUserKnob {26 concealer_help l " " T "If you can see the voronoi pattern in the grain QC output,\nincrease the edge blend size."}
- addUserKnob {3 edge_blend_size l "edge blend size" t "Set the output to grain QC. If you see the cell seams, increase the edge blend size to conceal them.\n\nThis is a bit hacky and slow."}
- addUserKnob {26 tip l "" -STARTLINE T "sloooow - keep this below 3 if possible"}
+ addUserKnob {26 concealer_help l " " T "Inspect seams in grain QC. Try 1 or 2 pixels of overlap."}
+ addUserKnob {3 edge_blend_size l "edge blend size" t "Set the output to grain QC. If you see the cell seams, increase the edge blend size to conceal them.\n\nUse 0–15. Patch blend uses up to four taps. Voronoi uses temporal samples."}
+ edge_blend_size 2
+ addUserKnob {26 tip l "" -STARTLINE T "Voronoi cost rises quickly above 1"}
  addUserKnob {26 distortion_help l " " T "\nDistortion might help as well, if somehow the straight\nseams are visible (you might want to toggle the overlay\nwhile adjusting)."}
  addUserKnob {7 amplitude R 0 50}
  addUserKnob {7 frequency R 0 50}
@@ -65,6 +69,7 @@ Group {
  addUserKnob {26 divider06 l "" +STARTLINE}
  addUserKnob {41 replace_mask l "replace mask" t "Use this channel from the mask input to specify where you want to use scattered grain instead of the adapted plate grain." -STARTLINE T Merge9.maskChannelMask}
  addUserKnob {41 invert_mask_1 l invert -STARTLINE T Merge9.invert_mask}
+ addUserKnob {4 mask_mix l "mask blend" t "Equal power preserves the strength of independent zero-mean grain. Use Linear for correlated sources or a shared color offset. Classic uses the original gain approximation." M {"Equal power" Linear Classic}}
  addUserKnob {20 GrainGroupEnd l "" +STARTLINE n -3}
  addUserKnob {20 Help_tab l Help}
  addUserKnob {26 basic_setup l "" +STARTLINE T "<font size=\"5\">Basic setup</font>"}
@@ -73,19 +78,20 @@ Group {
  addUserKnob {26 steps l "" +STARTLINE T "<br><strong>1. This should be the only regrain node in your comp.<br>2. Connect <i>plate</i>, <i>degrained plate</i> and <i>comp</i>.<br>&nbsp;&nbsp;&nbsp;&nbsp;The comp should be done on the degrained plate!</strong><br>3. Set the <i>luminance degrain amount</i>.<br><strong>4. Press the <i>Analyze</i> button.</strong><br>5. Correct the response curves in the <i>Adjust</i> tab.<br>6. Move the <i>sample box</i> to an area without any plate detail and activate <i>scatter</i>.<br>7. If necessary, activate <i>edge blend</i> and/or <i>distortion</i> to conceal seams."}
  addUserKnob {26 in_depth l "" +STARTLINE T "<br>For an in depth explanation of the steps, read the tooltips and check out this video:<br><a href=\"https://vimeo.com/284820390/\"><span style=\"color:#C8C8C8;\">https://vimeo.com/284820390</a>"}
  addUserKnob {26 pushthebutton l "" +STARTLINE T "<br><br>If the result is not as expected and you don't know why, push this button:"}
- addUserKnob {22 troubleshoot l Troubleshoot t HEEEEEEELP T "import base64\n\nmessages = \[]\n\nthis = nuke.thisNode()\n\n#########################\n\nif this.input(0) is None or this.input(1) is None or this.input(2) is None:\n    messages.append(\"<font color='red'><strong>ERROR</strong></font> Plate, degrained plate and comp need to be connected to the appropriate inputs.\")\n\n#########################\n\nelse:\n\n    def format_to_tuple(g):\n        \"\"\"returns (1024, 786, 2.0)\n        \"\"\"\n        return (g.format().width(), g.format().height(), g.format().pixelAspect())\n\n    format_set = set(\[\n        format_to_tuple(this.input(0)),\n        format_to_tuple(this.input(1)),\n        format_to_tuple(this.input(2)),\n        ])\n    if len(format_set) != 1:\n        messages.append(\"<font color='orange'><strong>WARNING</strong></font> Format missmatch: Make sure formats of plate, degrained plate and comp match.\")\n\n    if (this.input(1).firstFrame() != this.input(2).firstFrame()) or (this.input(1).lastFrame() != this.input(2).lastFrame()):\n        messages.append(\"<font color='orange'><strong>WARNING</strong></font> The frame ranges of plate and degrained plate don't match. Double check that they belong together.\")\n\n#########################\n\nmessages.append(\"Double check that plate and degrained plate haven't been modified in any way (paint, despill, etc).\")\n\n#########################\n\nif this\['luminance'].getValue() == 1:\n    messages.append(\"Are you working on a completely degrained plate? If not, you might have to set the luminance degrain amount.\")\n\n#########################\n\nblank = base64.b64decode('cmVkIHtjdXJ2ZX0KZ3JlZW4ge2N1cnZlfQpibHVlIHtjdXJ2ZX0=').decode('ascii')\n\nwith this:\n    Sampler = nuke.toNode('Sampler1')     \n    if Sampler\['lut'].toScript() == blank:\n        messages.append(\"<font color='red'><strong>ERROR</strong></font> You haven't pressed the Analyze button yet!\")\n\n#########################\n\nclass BadThings(Exception): pass\n\ndef thingy():\n    with this:\n        Sampler = nuke.toNode('Sampler1')\n        list = this\['lut'].toScript().replace('\}','').split('\\n')\n        for item in list:\n            sample_value = 0\n            for value in item.split(' '):\n                try:\n                    value == float(value)\n                    if value < sample_value:\n                        raise BadThings(\"<font color='orange'><strong>WARNING</strong></font> Check and fix the response curves. Their slopes should always be positive (the curves should always go up &#8599;).\")\n                        \n                    else:\n                        sample_value = value\n                except ValueError:\n                    # Ignore non-numeric things like x-values of \"x5.46\" and channel names like \"red\{\" etc\n                    pass\ntry:\n    thingy()\nexcept BadThings as e:\n    messages.append(str(e))\n    \n#########################\n\nif this\['scatter'].value() == True:\n    if this\['box'].getValue() == \[100.0, 100.0, 500.0, 300.0]:\n        messages.append(\"<font color='orange'><strong>WARNING</strong></font> Scatter has been activated, but the sample box is still in its default position. Are you sure that's a good area to sample?\")\n\n#########################\n\nmessages.append(\"Did you copy/paste DasGrain from another script? Make sure to reanalyze and to reset the sample area if you are using scatter.\")\n\n#########################\n\nif len(messages) > 0:\n    nuke.message(\"<font size=\\\"5\\\">Things worth checking</font><br><br>\"\n                               \"%s<br><br><br>If any of this doesn't make sense to you, it might be worth checking out the video on vimeo.\" % (\n                                  \"<hr>\".join(\"%s: %s\" % (i+1, m) for i, m in enumerate(messages))))\n" +STARTLINE}
- addUserKnob {26 dont_despair l "" +STARTLINE T "<br>If it still doesn't work and you're about to flip the table, send me a <a href=\"mailto:holtzf+nuke@gmail.com?subject=Help with DasGrain v1.9\"><span style=\"color:#C8C8C8;\">mail</a>.<br>I'm happy to help! :)"}
+ addUserKnob {22 troubleshoot l Troubleshoot t HEEEEEEELP T "def _bde_troubleshoot(node):\n    \"\"\"Embedded in the Troubleshoot button.\"\"\"\n\n    import math\n    from itertools import pairwise\n\n    import nuke\n\n\n    def troubleshoot(node):\n        messages = \[]\n        inputs = \[node.input(i) for i in range(3)]\n        if None in inputs:\n            messages.append(\n                \"Connect comp, plate and degrained plate to their respective inputs.\"\n            )\n        else:\n            formats = \[image.format() for image in inputs]\n            if len(\{(f.width(), f.height(), f.pixelAspect()) for f in formats\}) > 1:\n                messages.append(\"The input formats or pixel aspect ratios differ.\")\n            _, plate, clean = inputs\n            if (plate.firstFrame(), plate.lastFrame()) != (\n                clean.firstFrame(),\n                clean.lastFrame(),\n            ):\n                messages.append(\n                    \"Check that the plate and degrained frame ranges correspond.\"\n                )\n        messages.append(\"Use the original plate and degrain before paint or despill.\")\n        if node\[\"luminance\"].value() <= 0:\n            messages.append(\n                \"Use a positive luminance amount. Compensation is currently bypassed.\"\n            )\n        elif node\[\"luminance\"].value() == 1:\n            messages.append(\"If the plate retains luminance grain, set the degrain amount.\")\n        # In a LookupCurves script, x positions carry an 'x' prefix. Values are\n        # plain numbers. Ignore interpolation tags and compare numbers per curve.\n        for line in node.node(\"Sampler1\")\[\"lut\"].toScript().splitlines():\n            channel, _, data = line.partition(\"\{curve\")\n            if not data:\n                continue\n            values = \[]\n            for token in data.rstrip(\"\}\").split():\n                try:\n                    values.append(float(token))\n                except ValueError:\n                    continue\n            if not values:\n                messages.append(\"Missing \" + channel.strip() + \" response. Run Analyze.\")\n            elif (\n                not all(map(math.isfinite, values))\n                or min(values) <= 0\n                or (\n                    node\[\"curve_shape\"].value() == \"Rising\"\n                    and any(b < a for a, b in pairwise(values))\n                )\n            ):\n                messages.append(\n                    \"Check the \" + channel.strip() + \" curve for dips or invalid values.\"\n                )\n        if node\[\"scatter\"].value():\n            if tuple(node\[\"box\"].value()) == (100, 100, 500, 300):\n                messages.append(\n                    \"Scatter uses the default box. Pick an area without plate detail.\"\n                )\n            if (\n                node\[\"edge_blend_size\"].value() >= 3\n                and node\[\"scatter_mode\"].value() != \"Patch blend\"\n            ):\n                messages.append(\"Edge blending is expensive. Try 0–2 while working.\")\n        messages.append(\n            \"After copying from another shot, reanalyze and reset the scatter box.\"\n        )\n        nuke.message(\"<b>DasGrain checks</b><br><br>\" + \"<hr>\".join(messages))\n    troubleshoot(node)\n_bde_troubleshoot(nuke.thisNode())\n" +STARTLINE}
+ addUserKnob {26 dont_despair l "" +STARTLINE T "For issues with this fork, record the Nuke version, settings and input formats."}
  addUserKnob {20 Info_tab l Info}
- addUserKnob {26 dasname l "" +STARTLINE T "<font size='5'>DasGrain</font> v1.9<br>"}
+ addUserKnob {26 dasname l "" +STARTLINE T "<font size='5'>BDE DasGrain</font> 3.0<br>"}
  addUserKnob {26 text_1 l "" +STARTLINE T "DasGrain makes regraining as simple as clicking a few buttons.<br>Follow the steps in the <i>Help</i> tab and you'll have a perfect\nregrain<br>in no time!"}
  addUserKnob {26 ""}
- addUserKnob {26 info l "" +STARTLINE T "Last change: 2021-03-07\n\n"}
+ addUserKnob {26 info l "" +STARTLINE T "Based on DasGrain v1.8 (2021-03-07)\n\n"}
  addUserKnob {26 name_1 l "" +STARTLINE T "Fabian Holtz"}
- addUserKnob {26 mail l "" +STARTLINE T "<a href=\"mailto:holtzf+nuke@gmail.com?subject=Help with DasGrain v1.9\"><span style=\"color:#C8C8C8;\">holtzf+nuke@gmail.com</a>"}
+ addUserKnob {26 mail l "" +STARTLINE T "<a href=\"mailto:holtzf+nuke@gmail.com?subject=Help with DasGrain v1.7.8\"><span style=\"color:#C8C8C8;\">holtzf+nuke@gmail.com</a>"}
  addUserKnob {26 testimonial l "" +STARTLINE T "<br><br><br><i>&laquo;Such an elegant solution, love it!&raquo;</i><br>&mdash; anonymous<br><br>"}
  addUserKnob {26 ""}
  addUserKnob {26 credit l "" +STARTLINE T "<br>VoronoiScatter based on <a href=\"http://www.nukepedia.com/blink/image/voronoi/\"><span style=\"color:#C8C8C8;\">Ivan Busquets' implementation</a> of<br> libNoise's\nVoronoi generator"}
  addUserKnob {26 thanks l "" +STARTLINE T "<br>Special thanks to Ben Dickson for bearing with my questions and<br>problems and RSP comp for the valuable feedback."}
+ addUserKnob {26 bde_license l "" +STARTLINE T "MIT License\n\nCopyright (c) 2020 CreativeLyons\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"}
 }
  BackdropNode {
   inputs 0
@@ -229,8 +235,8 @@ Group {
   number 2
  }
  OCIOColorSpace {
-  in_colorspace {{"\[if \{\[exists OCIOColorSpace1.in_colorspace]\} \{return OCIOColorSpace1.in_colorspace\} else \{return 0\}]"}}
-  out_colorspace {{"\[if \{\[exists OCIOColorSpace1.out_colorspace]\} \{return OCIOColorSpace1.out_colorspace\} else \{return 0\}]"}}
+  in_colorspace {{"\[exists OCIOColorSpace1.in_colorspace]?OCIOColorSpace1.in_colorspace:0"}}
+  out_colorspace {{"\[exists OCIOColorSpace1.out_colorspace]?OCIOColorSpace1.out_colorspace:0"}}
   name OCIOColorSpace2
   xpos 730
   ypos -490
@@ -323,7 +329,7 @@ set Ne5d2fc00 [stack 0]
  }
  Multiply {
   channels rgb
-  value {{"1 / parent.luminance - 1"} 0 0 0}
+  value {{"parent.luminance > 0 ? 1 / parent.luminance - 1 : 0"} 0 0 0}
   name Multiply6
   xpos 430
   ypos 14
@@ -502,6 +508,7 @@ push $N751a9000
   from0 rgba.blue
   to0 rgba.red
   name Copy2
+  disable {{"!\[exists parent.input2.name]"}}
   xpos -150
   ypos 848
  }
@@ -552,6 +559,7 @@ push $N751aa000
   from0 {{{parent.Copy2.from0}}}
   to0 rgba.green
   name Copy4
+  disable {{"!\[exists parent.input2.name]"}}
   xpos 70
   ypos 1160
  }
@@ -602,14 +610,64 @@ push $N751a9400
   xpos -370
   ypos 680
  }
+push $N751ab800
+push $Ne5d2d000
+ Copy {
+  inputs 2
+  from0 {{{parent.ChannelMerge1.A}}}
+  to0 rgba.alpha
+  name AnalysisMask
+  xpos -660
+  ypos 824
+  disable {{!from0}}
+ }
+ Expression {
+  temp_name0 requested
+  temp_expr0 -99999
+  expr0 r
+  expr1 g
+  expr2 b
+  expr3 a
+  name CleanProbe
+  xpos -660
+  ypos 1030
+ }
+set DGlevels [stack 0]
+push $N751aac00
+ Expression {
+  temp_name0 requested
+  temp_expr0 -99999
+  expr0 r
+  expr1 g
+  expr2 b
+  name GrainProbe
+  xpos -500
+  ypos 1030
+ }
+push $DGlevels
+ Merge2 {
+  inputs 2
+  operation plus
+  name ReadBoth
+  xpos -660
+  ypos 1130
+ }
+ CurveTool {
+  avgframes 0
+  channels rgba
+  ROI {0 0 1 1}
+  name ProbeRequest
+  xpos -660
+  ypos 1220
+ }
  Sampler {
   inputs 0
   lut {red {curve}
     green {curve}
     blue {curve}}
   name Sampler1
-  onCreate "n = nuke.thisNode()\nn\['sampler'].setEnabled(False)"
-  knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\np = nuke.thisParent()\n\nif k.name() == 'lut':\n    with p:\n        for c in \['ColorLookup1','ColorLookup2']:\n           nuke.toNode(c)\['lut'].fromScript(k.toScript())"
+  onCreate "nuke.thisNode()\['sampler'].setEnabled(False)"
+  knobChanged "def _bde_grain_sync(group, knob):\n    if knob.name() == 'lut':\n        for name in ('ColorLookup1', 'ColorLookup2'):\n            group.node(name)\['lut'].fromScript(knob.toScript())\n_bde_grain_sync(nuke.thisParent(), nuke.thisKnob())"
   xpos 840
   ypos 1502
  }
@@ -678,8 +736,8 @@ push $Ne5d2d800
  }
 push $N748d4800
  OCIOColorSpace {
-  in_colorspace {{"\[if \{\[exists OCIOColorSpace1.in_colorspace]\} \{return OCIOColorSpace1.in_colorspace\} else \{return 0\}]"}}
-  out_colorspace {{"\[if \{\[exists OCIOColorSpace1.out_colorspace]\} \{return OCIOColorSpace1.out_colorspace\} else \{return 0\}]"}}
+  in_colorspace {{"\[exists OCIOColorSpace1.in_colorspace]?OCIOColorSpace1.in_colorspace:0"}}
+  out_colorspace {{"\[exists OCIOColorSpace1.out_colorspace]?OCIOColorSpace1.out_colorspace:0"}}
   name OCIOColorSpace3
   xpos 950
   ypos -490
@@ -793,9 +851,9 @@ push $N751aac00
   inputs 2
   temp_name0 target
   temp_expr0 .01
-  expr0 "Br * (target / Ar)"
-  expr1 "Bg * (target / Ag)"
-  expr2 "Bb * (target / Ab)"
+  expr0 "abs(Ar) > 1e-10 ? Br * (target / Ar) : 0"
+  expr1 "abs(Ag) > 1e-10 ? Bg * (target / Ag) : 0"
+  expr2 "abs(Ab) > 1e-10 ? Bb * (target / Ab) : 0"
   channel3 none
   name MergeExpression1
   xpos 290
@@ -836,7 +894,7 @@ set N7c8be000 [stack 0]
   addUserKnob {6 overlay_pattern l "overlay pattern" -STARTLINE}
   overlay_pattern {{parent.overlay}}
   addUserKnob {3 edge_blend_size l "edge blend size"}
-  edge_blend_size {{parent.edge_blend_size}}
+  edge_blend_size {{"clamp(parent.edge_blend_size, 0, 15)"}}
   addUserKnob {7 amplitude R 0 100}
   amplitude {{parent.amplitude}}
   addUserKnob {7 frequency R 0 100}
@@ -915,14 +973,17 @@ set N7c8bc400 [stack 0]
 push $N7c8bc400
   BlinkScript {
    ProgramGroup 1
-   KernelDescription "2 \"VoroNoise\" iterate pixelWise c117be128a07c11b6d82fd34148d66b3bcac41976ec9c2082affe38e890c2c0f 2 \"src\" Read Point \"dst\" Write Point 6 \"Frequency\" Float 1 AABIQg== \"Seed\" Int 1 AAAAAA== \"aspect ratio\" Float 1 AACAPw== \"width\" Int 1 AAAAAA== \"height\" Int 1 AAAAAA== \"Randomness\" Float 1 AAAAPw== 6 \"frequency\" 1 1 \"seed\" 1 1 \"aspect_ratio\" 1 1 \"width\" 1 1 \"height\" 1 1 \"randomness\" 1 1 0"
-   kernelSource "// Voronoi.blink\n// A test implementation of libNoise's Voronoi generator using Blink\n// Ivan Busquets - August 2013\n// Modified for DasGrain by Fabian Holtz - April 2019\n\n#define X_NOISE_GEN  1619\n#define Y_NOISE_GEN  31337\n#define Z_NOISE_GEN  6971\n#define SEED_NOISE_GEN  1013\n#define SQRT_3 1.73205081\n\ninline int IntValueNoise3D (int x, int y, int z, int seed)\n\{\n  // All constants are primes and must remain prime in order for this noise\n  // function to work correctly.\n  int n = (\n      X_NOISE_GEN    * x\n    + Y_NOISE_GEN    * y\n    + Z_NOISE_GEN    * z\n    + SEED_NOISE_GEN * seed)\n    & 0x7fffffff;\n  n = (n >> 13) ^ n;\n  return (n * (n * n * 60493 + 19990303) + 1376312589) & 0x7fffffff;\n\}\n\ninline float ValueNoise3D (int x, int y, int z, int seed)\n\{\n  return 1.0 - ((float)IntValueNoise3D (x, y, z, seed) / 1073741824.0);\n\}\n\nkernel VoroNoise : ImageComputationKernel<ePixelWise>\n\{\n  Image<eRead> src;\n  Image<eWrite, eAccessPoint> dst;\n\nparam:\n  float frequency;\n  int seed;\n  float aspect_ratio;\n  int width;\n  int height;\n  float randomness;\n\n\n  void define() \{\n    defineParam(frequency, \"Frequency\", 50.0f);\n    defineParam(aspect_ratio, \"aspect ratio\", 1.0f);\n    defineParam(seed, \"Seed\", 0);\n    defineParam(randomness, \"Randomness\", 0.5f);\n  \}\n\n\n\n\n  void process(int2 pos) \{\n   float x = pos.x * aspect_ratio * frequency / width;\n   float y = pos.y * frequency / width;\n   int xInt = (x > 0.0) ? x : x - 1;\n   int yInt = (y > 0.0) ? y : y - 1;\n\n\n    float minDist = 2147483647.0;\n    float xCandidate = 0;\n    float yCandidate = 0;\n\n    float dist;\n\nfor (int yCur = yInt - 2; yCur <= yInt + 2; yCur++) \{\n      for (int xCur = xInt - 2; xCur <= xInt + 2; xCur++) \{\n\n        // Calculate the position and distance to the seed point inside of\n        // this unit cube. Limited by the randomness value\n        float xPos = xCur + (ValueNoise3D (xCur, yCur, 0, seed    ) + 1 ) * randomness + (1-randomness) - 1;\n        float yPos = yCur + (ValueNoise3D (xCur, yCur, 0, seed + 1) + 1 ) * randomness + (1-randomness) - 1;\n\n        float xDist = xPos - x;\n        float yDist = yPos - y;\n\n        dist = pow(xDist, 2) + pow(yDist, 2);\n        if (dist < minDist) \{\n          // This seed point is closer to any others found so far, so record\n          // this seed point.\n          minDist = dist;\n          xCandidate = xPos;\n          yCandidate = yPos;\n\t\}\n    \}\n\}\n\n    SampleType(dst) sample(0.0f);\n\n    sample.x = xCandidate / aspect_ratio / frequency;\n    sample.y = yCandidate / height * width / frequency;\n    sample.z = 0;\n\n    dst() = sample;\n\}\n\};"
+   KernelDescription "3 \"VoroNoise\" iterate pixelWise 2d0226362393e3b499682a854b2e65abe2a0439bfe3fb4bd762d4d40288d7d4a 2 \"src\" Read Point \"dst\" Write Point 9 \"Frequency\" Float 1 AABIQg== \"Seed\" Int 1 AAAAAA== \"aspect ratio\" Float 1 AACAPw== \"width\" Int 1 AAAAAA== \"height\" Int 1 AAAAAA== \"Randomness\" Float 1 AAAAPw== \"Fast\" Bool 1 AA== \"region\" Float 4 AAAAAAAAAAAAAAAAAAAAAA== \"viewOffset\" Int 1 AAAAAA== 9 \"frequency\" 1 1 Default \"seed\" 1 1 Default \"aspect_ratio\" 1 1 Default \"width\" 1 1 Default \"height\" 1 1 Default \"randomness\" 1 1 Default \"fast\" 1 1 Default \"region\" 4 1 Default \"viewOffset\" 1 1 Default 0"
+   kernelSource "// Voronoi.blink by Ivan Busquets, August 2013, based on libNoise.\n// Modified for DasGrain by Fabian Holtz, April 2019.\n// BDE fork: preserve the original cell pattern or fuse fast sample offsets.\n\n// Keep the legacy signed calculation isolated. Changing its arithmetic to\n// unsigned can change the cell pattern even with the same seed in Nuke 15.\ninline float legacyJitter(int x, int y, int seed) \{\n    int n = (1619 * x + 31337 * y + 1013 * seed) & 0x7fffffff;\n    n = (n >> 13) ^ n;\n    int value = (n * (n * n * 60493 + 19990303) + 1376312589) & 0x7fffffff;\n    return 1.0f - ((float)value / 1073741824.0f);\n\}\n\n// Explicit wrapping and a bounded \[0,1) value for the new pattern.\ninline float uniformNoise(int x, int y, uint seed) \{\n    uint n = 1619u * (uint)x + 31337u * (uint)y + 1013u * seed;\n    n = (n >> 13) ^ n;\n    n = n * (n * n * 60493u + 19990303u) + 1376312589u;\n    return (float)(n >> 8) * (1.0f / 16777216.0f);\n\}\n\nkernel VoroNoise : ImageComputationKernel<ePixelWise> \{\n    Image<eRead> src;\n    Image<eWrite, eAccessPoint> dst;\n\n    param:\n        float frequency;\n        int seed;\n        float aspect_ratio;\n        int width;\n        int height;\n        float randomness;\n        bool fast;\n        float4 region;\n        int viewOffset;\n\n    void define() \{\n        defineParam(frequency, \"Frequency\", 50.0f);\n        defineParam(aspect_ratio, \"aspect ratio\", 1.0f);\n        defineParam(seed, \"Seed\", 0);\n        defineParam(randomness, \"Randomness\", 0.5f);\n        defineParam(fast, \"Fast\", false);\n    \}\n\n    void process(int2 pos) \{\n        SampleType(dst) sample(0.0f);\n        if (width <= 0 || height <= 0 || !(aspect_ratio > 0) || !(frequency > 0)) \{\n            dst() = sample;\n            return;\n        \}\n\n        float x = pos.x * aspect_ratio * frequency / width;\n        float y = pos.y * frequency / width;\n        float best = 2147483647.0f;\n        float winnerX = 0;\n        float winnerY = 0;\n        if (fast) \{\n            // With jitter bounded by 0.5 the nearest lattice vertex after\n            // jitter is within sqrt(2). Any cell outside this 4x4 window\n            // is at least 1.5 away on one axis.\n            int ix = (int)floor(x);\n            int iy = (int)floor(y);\n            int cellX = 0;\n            int cellY = 0;\n            for (int j = iy - 1; j <= iy + 2; ++j) \{\n                for (int i = ix - 1; i <= ix + 2; ++i) \{\n                    float px = i + uniformNoise(i, j, (uint)seed) - 0.5f;\n                    float py = j + uniformNoise(i, j, (uint)seed + 1u) - 0.5f;\n                    float dx = px - x;\n                    float dy = py - y;\n                    float d = dx * dx + dy * dy;\n                    if (d < best) \{\n                        best = d;\n                        cellX = i;\n                        cellY = j;\n                        winnerX = px;\n                        winnerY = py;\n                    \}\n                \}\n            \}\n            // One rigid translation per cell. The existing impulse distortion\n            // and edge-blend transforms transport this offset field unchanged.\n            uint s = (uint)seed + 2u + 17u * (uint)viewOffset;\n            float u = uniformNoise(cellX, cellY, s);\n            float v = uniformNoise(cellX, cellY, s + 1u);\n            sample.x = (region.x + u * (region.z - region.x)) / width - winnerX / aspect_ratio / frequency;\n            sample.y = (region.y + v * (region.w - region.y)) / height - winnerY / height * width / frequency;\n        \} else \{\n            // Match v1.8 scan order, tie break, seed arithmetic and UV rounding.\n            int ix = (x > 0.0f) ? x : x - 1;\n            int iy = (y > 0.0f) ? y : y - 1;\n            for (int j = iy - 2; j <= iy + 2; ++j) \{\n                for (int i = ix - 2; i <= ix + 2; ++i) \{\n                    float px = i + (legacyJitter(i, j, seed) + 1) * randomness + (1 - randomness) - 1;\n                    float py = j + (legacyJitter(i, j, seed + 1) + 1) * randomness + (1 - randomness) - 1;\n                    float dx = px - x;\n                    float dy = py - y;\n                    float d = dx * dx + dy * dy;\n                    if (d < best) \{\n                        best = d;\n                        winnerX = px;\n                        winnerY = py;\n                    \}\n                \}\n            \}\n            sample.x = winnerX / aspect_ratio / frequency;\n            sample.y = winnerY / height * width / frequency;\n        \}\n        dst() = sample;\n    \}\n\};\n"
    rebuild ""
-   VoroNoise_Frequency {{"width / parent.cell_size"}}
+   VoroNoise_Frequency {{"parent.cell_size >= 1 ? width / parent.cell_size : 0"}}
    VoroNoise_Seed {{"(x + (parent.parent.stereo == 2 ? \[lsearch \[value root.views] \[view]] / 2 : 0)) * 5"}}
    "VoroNoise_aspect ratio" {{pixel_aspect}}
    VoroNoise_width {{width}}
    VoroNoise_height {{height}}
+   VoroNoise_Fast {{"parent.parent.scatter_mode == 1"}}
+   VoroNoise_region {{"parent.box.x + (parent.cell_size / 2 + ceil(parent.edge_blend_size / 2) + parent.amplitude / 2 + .5)"} {"parent.box.y + (parent.cell_size / 2 + ceil(parent.edge_blend_size / 2) + parent.amplitude * pixel_aspect / 2 + .5)"} {"parent.box.r - (parent.cell_size / 2 + floor(parent.edge_blend_size / 2) + parent.amplitude / 2 + .5)"} {"parent.box.t - (parent.cell_size / 2 + floor(parent.edge_blend_size / 2) + parent.amplitude * pixel_aspect / 2 + .5)"}}
+   VoroNoise_viewOffset {{"parent.parent.stereo == 1 ? \[lsearch \[value root.views] \[view]] : 0"}}
    rebuild_finalise ""
    name VoroNoise
    xpos 620
@@ -1000,6 +1061,7 @@ push $N7c8bc800
    Bchannels {rgba.red rgba.green -rgba.blue none}
    output {rgba.red rgba.green -rgba.blue none}
    name Merge2
+   disable {{"parent.parent.scatter_mode == 1"}}
    xpos 400
    ypos 38
   }
@@ -1017,6 +1079,7 @@ push $N7c875000
    channel2 none
    channel3 none
    name Expression3
+   disable {{"parent.parent.scatter_mode == 1"}}
    xpos 620
    ypos 110
    addUserKnob {20 User}
@@ -1047,8 +1110,8 @@ push $N7c875000
    ypos 206
   }
   Expression {
-   expr0 "(r + (maxx - minx) - minx) % (maxx - minx) + minx"
-   expr1 "(g + (maxy - miny) - miny) % (maxy - miny) + miny"
+   expr0 "maxx > minx ? (r + (maxx - minx) - minx) % (maxx - minx) + minx : 0"
+   expr1 "maxy > miny ? (g + (maxy - miny) - miny) % (maxy - miny) + miny : 0"
    channel2 none
    channel3 none
    name Expression7
@@ -1133,6 +1196,7 @@ push $N7c8bd400
    xpos 180
    ypos -154
   }
+set DGheld [stack 0]
   STMap {
    inputs 2
    channels rgb
@@ -1177,7 +1241,7 @@ push $N7b8a0800
   }
   Blur {
    channels alpha
-   size {{parent.parent.edge_blend_size}}
+   size {{parent.edge_blend_size}}
    name Blur2
    xpos -40
    ypos 536
@@ -1215,9 +1279,67 @@ push $N7b8a0400
    ypos 758
    disable {{!parent.overlay_pattern}}
   }
+push $DGheld
+  Expression {
+   channel0 {none none none rgba.alpha}
+   expr0 1
+   channel1 none
+   channel2 none
+   channel3 none
+   name UnitWeight
+   xpos -390
+   ypos 360
+  }
+  Crop {
+   box {{"max(ceil(parent.box.x),NoTimeBlur1.bbox.x)"} {"max(ceil(parent.box.y),NoTimeBlur1.bbox.y)"} {"min(floor(parent.box.r),NoTimeBlur1.bbox.r)"} {"min(floor(parent.box.t),NoTimeBlur1.bbox.t)"}}
+   reformat true
+   name SourceArea
+   xpos -390
+   ypos 480
+  }
+  Reformat {
+   type "to box"
+   box_width 1
+   box_height 1
+   box_fixed true
+   resize distort
+   filter cubic
+   name SourceMean
+   xpos -390
+   ypos 610
+  }
+push $DGheld
+  BlinkScript {
+   inputs 2
+   ProgramGroup 1
+   KernelDescription "3 \"PatchScatter\" iterate pixelWise b0921ed9d65928ef3bef41c2c07ac6ddd59e5ab06d642a92099678d73cdaaca5 3 \"src\" Read Random \"average\" Read Random \"dst\" Write Point 9 \"box\" Float 4 AAAAAAAAAAAAAAAAAAAAAA== \"aspect\" Float 1 AAAAAA== \"cellSize\" Float 1 AAAAAA== \"feather\" Float 1 AAAAAA== \"distortion\" Float 1 AAAAAA== \"waveSize\" Float 1 AAAAAA== \"patternSeed\" Int 1 AAAAAA== \"offsetView\" Int 1 AAAAAA== \"overlay\" Bool 1 AA== 9 \"box\" 4 1 Default \"aspect\" 1 1 Default \"cellSize\" 1 1 Default \"feather\" 1 1 Default \"distortion\" 1 1 Default \"waveSize\" 1 1 Default \"patternSeed\" 1 1 Default \"offsetView\" 1 1 Default \"overlay\" 1 1 Default 16 \"pitch\" Float 1 1 AAAAAA== \"radius\" Float 1 1 AAAAAA== \"warp\" Float 1 1 AAAAAA== \"cs\" Float 1 1 AAAAAA== \"sn\" Float 1 1 AAAAAA== \"phaseX\" Float 1 1 AAAAAA== \"phaseY\" Float 1 1 AAAAAA== \"left\" Int 1 1 AAAAAA== \"bottom\" Int 1 1 AAAAAA== \"right\" Int 1 1 AAAAAA== \"top\" Int 1 1 AAAAAA== \"rangeX\" Int 1 1 AAAAAA== \"rangeY\" Int 1 1 AAAAAA== \"padX\" Int 1 1 AAAAAA== \"padY\" Int 1 1 AAAAAA== \"seed\" Int 1 1 AAAAAA=="
+   kernelSource "// Scatter normalized grain by integer translation. Rotate and bend the\n// patch boundaries only. The camera's RGB samples and pixel grid stay intact.\ninline float randomUnit(int i, int j, uint seed) \{\n    uint n = (uint)i * 0x9e3779b9u ^ (uint)j * 0x85ebca6bu ^ seed;\n    n ^= n >> 16;\n    n *= 0x7feb352du;\n    n ^= n >> 15;\n    n *= 0x846ca68bu;\n    n ^= n >> 16;\n    return (float)(n >> 8) * (1.0f / 16777216.0f);\n\}\n\ninline float transition(float fraction, float margin) \{\n    if (margin <= 0.0f) return fraction >= 0.5f ? 1.0f : 0.0f;\n    float t = clamp((fraction - 0.5f) * (0.5f / margin) + 0.5f, 0.0f, 1.0f);\n    return t * t * (3.0f - 2.0f * t);\n\}\n\nkernel PatchScatter : ImageComputationKernel<ePixelWise> \{\n    Image<eRead, eAccessRandom, eEdgeClamped> src;\n    Image<eRead, eAccessRandom, eEdgeClamped> average;\n    Image<eWrite> dst;\n\n    param:\n        float4 box;\n        float aspect;\n        float cellSize;\n        float feather;\n        float distortion;\n        float waveSize;\n        int patternSeed;\n        int offsetView;\n        bool overlay;\n\n    local:\n        float pitch, radius, warp, cs, sn, phaseX, phaseY;\n        int left, bottom, right, top, rangeX, rangeY, padX, padY;\n        int seed;\n\n    void init() \{\n        left = max(src.bounds.x1, (int)ceil(box.x));\n        bottom = max(src.bounds.y1, (int)ceil(box.y));\n        right = min(src.bounds.x2, (int)floor(box.z));\n        top = min(src.bounds.y2, (int)floor(box.w));\n        float span = min((right - left - 2) * aspect, (float)(top - bottom - 2));\n        // Reserve room for the corners of a rotated patch, including both\n        // overlap and distortion. Fit small sample areas without UV wrapping.\n        pitch = max(1.0f, min(cellSize, 0.42f * span));\n        radius = min(feather, 0.22f * pitch);\n        warp = max(0.0f, min(distortion * 0.5f, 0.07f * span));\n        float reach = 1.415f * (0.5f * pitch + radius) + warp;\n        padX = (int)ceil(reach / max(aspect, 0.001f));\n        padY = (int)ceil(reach);\n        rangeX = max(1, right - left - 2 * padX);\n        rangeY = max(1, top - bottom - 2 * padY);\n        // A rigid rotation and random phase per frame break up fixed seams.\n        uint key = (uint)patternSeed * 0x9e3779b9u;\n        float angle = 1.57079633f * randomUnit(7, 11, key);\n        cs = cos(angle);\n        sn = sin(angle);\n        phaseX = randomUnit(31, 5, key);\n        phaseY = randomUnit(13, 53, key);\n        seed = key + 0x27d4eb2du * (uint)offsetView;\n    \}\n\n    void process(int2 pos) \{\n        float4 result(0.0f);\n        if (right <= left || top <= bottom || !(aspect > 0.0f)) \{\n            dst() = result;\n            return;\n        \}\n        float x = pos.x * aspect;\n        float y = pos.y;\n        if (warp > 0.0f) \{\n            float k = 1.0f / max(1.0f, waveSize);\n            x += warp * sin((y + 0.37f * x) * k + phaseY * 6.28f);\n            y += warp * sin((pos.x * aspect - 0.53f * y) * k + phaseX * 6.28f);\n        \}\n        float u = (cs * x - sn * y) / pitch + phaseX;\n        float v = (sn * x + cs * y) / pitch + phaseY;\n        int i = (int)floor(u);\n        int j = (int)floor(v);\n        float a = transition(u - i, radius / pitch);\n        float b = transition(v - j, radius / pitch);\n        float energy = 0.0f;\n        for (int dy = 0; dy <= 1; ++dy) \{\n            for (int dx = 0; dx <= 1; ++dx) \{\n                float w = (dx == 0 ? 1.0f - a : a) * (dy == 0 ? 1.0f - b : b);\n                if (w > 0.0f) \{\n                    int cx = i + dx;\n                    int cy = j + dy;\n                    float p = (cx - phaseX) * pitch;\n                    float q = (cy - phaseY) * pitch;\n                    int ox = (int)floor((cs * p + sn * q) / aspect + 0.5f);\n                    int oy = (int)floor((cs * q - sn * p) + 0.5f);\n                    int sx = left + padX + (int)(randomUnit(cx, cy, seed) * rangeX);\n                    int sy = bottom + padY + (int)(randomUnit(cx, cy, seed + 1u) * rangeY);\n                    int xx = clamp(pos.x - ox + sx, left, right - 1);\n                    int yy = clamp(pos.y - oy + sy, bottom, top - 1);\n                    result += src(xx, yy) * w;\n                    energy += w * w;\n                \}\n            \}\n        \}\n        // Unit sum of squared weights maintains variance at edges and corners\n        // for independent zero-mean patches. No extra time samples or gain pass.\n        if (energy < 1.0f) \{\n            // Apply gain only to variation about the held-box mean.\n            // Otherwise a constant RGB offset prints the lattice into the plate.\n            float4 dc = average(0, 0);\n            dc /= max(dc.w, 1.0e-8f);\n            result = dc + (result - dc) / sqrt(max(energy, 0.25f));\n        \}\n        if (overlay) \{\n            float seam = min(fabs(u - i - 0.5f), fabs(v - j - 0.5f)) * pitch;\n            if (seam < max(radius, 0.7f)) result.x += 0.08f;\n        \}\n        result.w = src(pos.x, pos.y).w;\n        dst() = result;\n    \}\n\};\n"
+   rebuild ""
+   PatchScatter_box {{SourceArea.box.x} {SourceArea.box.y} {SourceArea.box.r} {SourceArea.box.t}}
+   PatchScatter_aspect {{pixel_aspect}}
+   PatchScatter_cellSize {{parent.cell_size}}
+   PatchScatter_feather {{parent.edge_blend_size}}
+   PatchScatter_distortion {{parent.amplitude}}
+   PatchScatter_waveSize {{parent.frequency}}
+   PatchScatter_patternSeed {{"(floor(frame) + (parent.parent.stereo == 2 ? \[lsearch \[value root.views] \[view]] / 2 : 0)) * 5"}}
+   PatchScatter_offsetView {{VoroNoise.VoroNoise_viewOffset}}
+   PatchScatter_overlay {{parent.overlay_pattern}}
+   rebuild_finalise ""
+   useGPUIfAvailable {{VoroNoise.useGPUIfAvailable}}
+   name PatchScatter
+   xpos -236
+   ypos 720
+  }
+  Switch {
+   inputs 2
+   which {{"parent.parent.scatter_mode == 0 ? 0 : 1"}}
+   name Pattern
+   xpos 180
+   ypos 806
+  }
   Assert {
-   expression {{"Expression3.maxx > Expression3.minx && Expression3.maxy > Expression3.miny"}}
-   message "increase sample box size or decrease cell size"
+   expression {{"parent.cell_size >= 1 && parent.parent.edge_blend_size >= 0 && parent.parent.edge_blend_size <= 15 && (parent.parent.scatter_mode == 0 ? SourceArea.box.r - SourceArea.box.x >= 8 && SourceArea.box.t - SourceArea.box.y >= 8 : Expression3.maxx > Expression3.minx && Expression3.maxy > Expression3.miny)"}}
+   message "Use cells of at least 1 px, edge blend 0–15 and a box inside the image. Patch blend needs 8 by 8 px. Voronoi needs room for cells and margins."
    name error
    xpos 180
    ypos 854
@@ -1228,6 +1350,7 @@ push $N7b8a0400
    ypos 950
   }
  end_group
+set DGscatter [stack 0]
  Multiply {
   inputs 1+1
   channels rgb
@@ -1268,6 +1391,38 @@ push $N7c8be000
   xpos 290
   ypos 2387
   disable {{"!(parent.scatter || parent.external_grain)"}}
+ }
+push $N7487c400
+push $DGscatter
+ Copy {
+  inputs 2
+  from0 {{{parent.Merge9.maskChannelMask}}}
+  to0 rgba.alpha
+  name ReplacementWeight
+  xpos -170
+  ypos 2270
+ }
+push $N7c8be000
+ MergeExpression {
+  inputs 2
+  temp_name0 mixWeight
+  temp_expr0 "clamp(Merge9.invert_mask ? 1 - Aa : Aa, 0, 1)"
+  temp_name1 gain
+  temp_expr1 "parent.mask_mix == 1 ? 1 : 1 / sqrt(mixWeight * mixWeight + (1 - mixWeight) * (1 - mixWeight))"
+  expr0 "((1 - mixWeight) * Br + mixWeight * Ar) * gain"
+  expr1 "((1 - mixWeight) * Bg + mixWeight * Ag) * gain"
+  expr2 "((1 - mixWeight) * Bb + mixWeight * Ab) * gain"
+  channel3 none
+  name BlendNormalized
+  xpos -170
+  ypos 2387
+ }
+ Switch {
+  inputs 2
+  which {{"parent.mask_mix != 2 && (parent.scatter || parent.external_grain) && Merge9.maskChannelMask && \[exists parent.input3.name] ? 0 : 1"}}
+  name MaskMode
+  xpos 290
+  ypos 2440
  }
  Dot {
   name Dot11
@@ -1310,8 +1465,8 @@ push $N7487dc00
  }
 set N7b96f000 [stack 0]
  OCIOColorSpace {
-  in_colorspace {{"\[if \{\[exists OCIOColorSpace1.out_colorspace]\} \{return OCIOColorSpace1.out_colorspace\} else \{return 0\}]"}}
-  out_colorspace {{"\[if \{\[exists OCIOColorSpace1.in_colorspace]\} \{return OCIOColorSpace1.in_colorspace\} else \{return 0\}]"}}
+  in_colorspace {{"\[exists OCIOColorSpace1.out_colorspace]?OCIOColorSpace1.out_colorspace:0"}}
+  out_colorspace {{"\[exists OCIOColorSpace1.in_colorspace]?OCIOColorSpace1.in_colorspace:0"}}
   name OCIOColorSpace4
   xpos 950
   ypos 3086

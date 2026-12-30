@@ -18,17 +18,19 @@ def stickit():
 def gradient_widget():
     """Build the existing widget, keeping selection out of the color edit path."""
     import nuke
-    import ColorGradientUi as ui
-    from PySide6.QtCore import QSignalBlocker
-    from PySide6.QtGui import QColor
+    ui = gradient_module()
+    QColor = ui.QtGui.QColor
 
     class Editor(ui.Example):
         def updateSlider(self, color):
             for slider, value in ((self.hue, color.hsvHueF()),
                                   (self.sat, color.hsvSaturationF()),
                                   (self.lum, color.valueF())):
-                with QSignalBlocker(slider):
+                blocked = slider.blockSignals(True)
+                try:
                     slider.setValue(round(max(0, value) * 255))
+                finally:
+                    slider.blockSignals(blocked)
 
         def sliderUpdate(self):
             for stop in self.gradientUI.colorList:
@@ -90,3 +92,42 @@ class GradientKnob:
     def makeUI(self):
         self.instance = gradient_widget()
         return self.instance
+
+
+"""Use Nuke's bundled Qt binding without changing the original gradient module on disk."""
+from functools import lru_cache
+
+
+@lru_cache(maxsize=1)
+def gradient_module():
+    import nuke
+
+    if nuke.NUKE_VERSION_MAJOR >= 16:
+        import ColorGradientUi
+        return ColorGradientUi
+
+    import builtins
+    import importlib.util
+    from pathlib import Path
+    from types import SimpleNamespace
+    import PySide2
+    from PySide2 import QtGui, QtCore, QtWidgets
+
+    # Resolve just the four Qt imports of this module, without touching sys.modules
+    # or the application's import hooks. QAction moved to QtGui in Qt 6.
+    qt_gui = SimpleNamespace(QColor=QtGui.QColor, QPainter=QtGui.QPainter,
+                             QLinearGradient=QtGui.QLinearGradient, QAction=QtWidgets.QAction)
+    bindings = {"PySide6": PySide2, "PySide6.QtWidgets": QtWidgets,
+                "PySide6.QtCore": QtCore, "PySide6.QtGui": qt_gui}
+
+    def local_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if not level and name in bindings:
+            return bindings[name]
+        return builtins.__import__(name, globals, locals, fromlist, level)
+
+    spec = importlib.util.spec_from_file_location(
+        "_nst_gradient_qt5", Path(__file__).with_name("ColorGradientUi.py"))
+    ui = importlib.util.module_from_spec(spec)
+    ui.__builtins__ = dict(vars(builtins), __import__=local_import)
+    spec.loader.exec_module(ui)
+    return ui

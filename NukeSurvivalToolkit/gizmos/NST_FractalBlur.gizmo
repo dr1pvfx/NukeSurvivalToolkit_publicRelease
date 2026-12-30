@@ -113,15 +113,16 @@ push $N12b69400
   ypos -333
  }
  Blur {
-  size {{"\[value FractalBlur_UserDilate]" i x101 0}}
+  size {{"parent.FractalBlur_UserDilate" i x101 0}}
+  channels alpha
   name Blur1
   selected true
   xpos 1516
   ypos -283
  }
  FilterErode {
-  channels rgba
-  size {{"(-\[value FractalBlur_UserDilate])/2" i x1 0}}
+  channels alpha
+  size {{"(-parent.FractalBlur_UserDilate)/2" i x1 0}}
   filter gaussian
   name FilterErode7
   selected true
@@ -138,12 +139,16 @@ set N12ea2320 [stack 0]
  Merge2 {
   inputs 2
   operation minus
+  Achannels alpha
+  Bchannels alpha
+  output alpha
   name Merge2
   selected true
   xpos 1660
   ypos -6
  }
  Invert {
+  channels alpha
   name Invert3
   selected true
   xpos 1660
@@ -153,6 +158,9 @@ push $N12ea2320
  Merge2 {
   inputs 2
   operation multiply
+  Achannels alpha
+  Bchannels alpha
+  output alpha
   name Merge13
   selected true
   xpos 1516
@@ -160,13 +168,14 @@ push $N12ea2320
  }
 set N12ea7d20 [stack 0]
  Clamp {
+  channels alpha
   name Clamp1
   selected true
   xpos 1408
   ypos 116
  }
  Grade {
-  channels rgba
+  channels alpha
   blackpoint {{FractalBlur_UserThreshold i}}
   whitepoint {{FractalBlur_UserThreshold i}}
   name Grade1
@@ -184,7 +193,7 @@ push $N12ea7d20
   ypos 249
  }
  Grade {
-  channels rgba
+  channels alpha
   blackpoint {{FractalBlur_UserContrast}}
   whitepoint {{1-FractalBlur_UserContrast}}
   gamma {{FractalBlur_UserGamma x101 0.985}}
@@ -196,6 +205,7 @@ push $N12ea7d20
  }
 set N13100180 [stack 0]
  Clamp {
+  channels alpha
   name Clamp2
   selected true
   xpos 1426
@@ -254,15 +264,5 @@ push $N12b7dd80
   selected true
   xpos 1516
   ypos 851
- }
-push $Ne7325c0
-push $Nb6e7c90
- Switch {
-  inputs 2
-  which {{parent.altInput}}
-  name Switch4
-  selected true
-  xpos 1874
-  ypos -65
  }
 end_group
