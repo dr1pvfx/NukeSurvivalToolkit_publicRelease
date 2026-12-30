@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+- Fixed KeymixBBox clipping A outside an inverted mask. Inverted, disconnected and disabled masks now use native Keymix bounds. With a normal mask, union keeps B’s bounds when A and the mask do not overlap.
 - Added [DasGrain 3](https://github.com/dr1pvfx/DasGrain/tree/c2de08a4979ab23d093eadddf4d38c589621d5e2) using the toolkit drop-in Group. New nodes support sampled RGB analysis, editable response curves, Blink patch scatter and mask blending. Existing embedded Groups keep their contents. This build requires no native library.
 - Optimized RadialDilate's elliptical sampling and added optional Fast Gaussian sampling to bm_OpticalLightwrap. Fixed zero frequency, flat curve ranges, input formats and shake readouts in the bm tools. Independent Noise controls remain opt-in.
 - Fixed ExponBlurSimple rebuilds, DeepSampleCount ownership checks, Emission sampling bounds and Nuke 15 compatibility for CellNoise, apEdgeCrush and the Qt gradient editor. Updated legacy expressions and cleanup callbacks across the toolkit.

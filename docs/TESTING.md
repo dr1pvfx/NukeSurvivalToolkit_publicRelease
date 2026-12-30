@@ -1,4 +1,6 @@
-# Testing the Nuke 17.1v2 fork
+# Testing the Nuke 15.0v1 and 17.1v2 fork
+
+The table below records the [2.2.1 compatibility audit](https://github.com/dr1pvfx/NukeSurvivalToolkit_publicRelease/tree/af2d77d965cc62a08ea8c1089e6d4fc5a993dd50). Later releases changed several graphs, including DasGrain. For current checks, see [Run locally](#run-locally), [filter regressions](#dual-version-filter-regressions) and [toolkit integration](#toolkit-integration-checks).
 
 The reference was [CreativeLyons 2.2.0 at b6ebfa3](https://github.com/CreativeLyons/NukeSurvivalToolkit_publicRelease/tree/b6ebfa3e88fb8cd00d02bd3f5e74b83da2978d9e). Both builds ran in isolated terminal sessions on macOS 15.8.3, Apple silicon, using Nuke 17.1v2 and its Python 3.11.11. All inputs were generated locally or supplied with the toolkit.
 
@@ -57,6 +59,8 @@ The verifier checks file hashes, inventory, round trips, callback syntax, action
 
 ## Compare to upstream
 
+Run this comparison from a checkout of `af2d77d` to reproduce the original audit. It requires identical graph fingerprints and will flag intentional graph changes on current `dev`.
+
 The following uses the local Git history to extract the toolkit from the upstream commit. Use the same test drivers in both checkouts. The reference flag supplies the plugin paths that upstream registered only from the GUI menu.
 
 ```sh
@@ -83,6 +87,8 @@ Run `tests/dual_actions.py` in a fresh, empty Nuke 15.0v1 or 17.1v2 terminal. It
 ```sh
 "$NUKE" --safe -i -t -m 2 "$PWD/tests/dual_actions.py"
 ```
+
+The KeymixBBox case compares inverted, disabled and disconnected masks against native Keymix in A, B and union modes. It checks float pixels in union mode, restores the normal mask, then separates A from the mask and verifies B’s bounds and the output channels.
 
 Six cases cover ExponGlow and both embedded LightWrapPro blur banks. They check single-step averages, RGBA reference values, repeated step and Include Original changes, inserted artist branches, extra masks and dependent nodes, and script reopening. The two LightWrapPro groups keep their own radius laws.
 

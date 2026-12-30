@@ -1,4 +1,6 @@
-# Changelog by tool
+# Changelog by tool at 2.2.1
+
+This table records the [original compatibility audit](https://github.com/dr1pvfx/NukeSurvivalToolkit_publicRelease/tree/af2d77d965cc62a08ea8c1089e6d4fc5a993dd50). See the [current changelog](../CHANGELOG.md#unreleased) for later changes, including DasGrain 3, KeymixBBox and the filter updates.
 
 This inventory covers every gizmo and script in the 17.1v2 test run. Each row passed creation or paste, save and reopen with the same node names, classes and connected input slots. Counts include nested groups. The Python column counts nonempty callback and button scripts compiled in Nuke. A zero means no such scripts were found.
 

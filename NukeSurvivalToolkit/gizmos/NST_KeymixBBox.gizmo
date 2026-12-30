@@ -1,8 +1,7 @@
-set cut_paste_input [stack 0]
-push $cut_paste_input
 Group {
  inputs 3
  name KeymixBBox
+ help "Normal masks limit A and mask bounds to their intersection. Union keeps B bounds if they do not overlap. Inverted, disconnected or disabled masks use native Keymix bounds."
  tile_color 0x4b5ec6ff
  selected true
  addUserKnob {20 KeymixBBox}
@@ -10,7 +9,7 @@ Group {
  addUserKnob {41 maskChannel l "mask channel" T Keymix8.maskChannel}
  addUserKnob {41 invertMask l invert -STARTLINE T Keymix8.invertMask}
  addUserKnob {41 mix T Keymix8.mix}
- addUserKnob {41 bbox l "Set BBox to" T Keymix8.bbox}
+ addUserKnob {4 bbox l "Set BBox to" M {union B A}}
 }
  Input {
   inputs 0
@@ -41,6 +40,7 @@ set Nc1bc290 [stack 0]
 push $N8e543ea0
  CopyBBox {
   inputs 2
+  disable {{CopyBBox1.disable}}
   name CopyBBox2
   xpos 531
   ypos -350
@@ -49,6 +49,7 @@ push $Nc1bc290
 push $Ncfd3cc70
  CopyBBox {
   inputs 2
+  disable {{"parent.invertMask || !parent.maskChannel || !\[exists parent.input2]"}}
   name CopyBBox1
   xpos 189
   ypos -350
@@ -62,6 +63,7 @@ push $Ncfd3cc70
  Keymix {
   inputs 3
   channels rgba
+  bbox {{"parent.bbox==0 && !CopyBBox1.disable && (InputA.bbox.x>=Inputmask.bbox.r || Inputmask.bbox.x>=InputA.bbox.r || InputA.bbox.y>=Inputmask.bbox.t || Inputmask.bbox.y>=InputA.bbox.t) ? 1 : parent.bbox"}}
   name Keymix8
   selected true
   xpos 378
