@@ -28,6 +28,7 @@ Group {
  addUserKnob {26 glow_options l "@b;Options:"}
  addUserKnob {14 aspect l "aspect ratio" t "Set the aspect ratio for your glow. Streaky results can be obtained by changing the ratio here." R 0 100}
  aspect {1 1}
+ addUserKnob {6 fast_blur l "Fast Gaussian" t "Use coarser native Gaussian sampling at selected radii. Fine detail and bright edges can differ. Leave off for the original sampling." +STARTLINE}
  addUserKnob {6 glow_only l "Glow only" t "By default the glow is added onto the plate. Checking this box will output the glow only. " +STARTLINE}
  addUserKnob {6 crop l "Crop to Format" t "This glow can expand the bounding box to massive values, checking this box can prevent your bbox from getting unmanageable." +STARTLINE}
  crop true
@@ -214,6 +215,7 @@ set N9382d00 [stack 0]
  }
 push $N9382d00
  Blur {
+  quality {{"parent.fast_blur && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{Blur8.size*2} {Blur8.size*2}}
   crop false
   name Blur9
@@ -234,6 +236,7 @@ push $N9382d00
  }
 push $N937e250
  Blur {
+  quality {{"parent.fast_blur && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{Blur7.size*2} {Blur7.size*2}}
   crop false
   name Blur8
@@ -254,6 +257,7 @@ push $N937e250
  }
 push $N93797d0
  Blur {
+  quality {{"parent.fast_blur && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{Blur6.size*2} {Blur6.size*2}}
   crop false
   name Blur7
@@ -274,6 +278,7 @@ push $N93797d0
  }
 push $N9374c70
  Blur {
+  quality {{"parent.fast_blur && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{Blur5.size*2} {Blur5.size*2}}
   crop false
   name Blur6
@@ -294,6 +299,7 @@ push $N9374c70
  }
 push $N93701c0
  Blur {
+  quality {{"parent.fast_blur && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{Blur4.size*2} {Blur4.size*2}}
   crop false
   name Blur5
@@ -314,6 +320,7 @@ push $N93701c0
  }
 push $N936b710
  Blur {
+  quality {{"parent.fast_blur && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{Blur3.size*2} {Blur3.size*2}}
   crop false
   name Blur4
@@ -334,6 +341,7 @@ push $N936b710
  }
 push $N9366c60
  Blur {
+  quality {{"parent.fast_blur && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{Blur2.size*2} {Blur2.size*2}}
   crop false
   name Blur3
@@ -355,6 +363,7 @@ push $N9366c60
 push 0
 push $N93621b0
  Blur {
+  quality {{"parent.fast_blur && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{Blur1.size*2} {Blur1.size*2}}
   crop false
   name Blur2
@@ -375,6 +384,7 @@ push $N93621b0
  }
 push $N935d6a0
  Blur {
+  quality {{"parent.fast_blur && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{CTRL.size*2} {CTRL.size*2}}
   crop false
   name Blur1
@@ -461,6 +471,21 @@ push $N8f62310
   operation plus
   name Merge10
   xpos 304
+  ypos 1157
+ }
+push $N8f62310
+ Clamp {
+  channels rgb
+  maximum_enable false
+  name NeutralRGB
+  xpos 502
+  ypos 1101
+ }
+ Switch {
+  inputs 2
+  which {{"!(parent.threshold==1 && parent.falloff_color.r==1 && parent.falloff_color.g==1 && parent.falloff_color.b==1 && parent.core_color.r==1 && parent.core_color.g==1 && parent.core_color.b==1)"}}
+  name SelectTint
+  xpos 502
   ypos 1157
  }
  Remove {

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+- bm_OpticalGlow, Glow_Exponential, apeGlow, ExponGlow and LightWrapPro offer an optional Fast Gaussian setting for selected blur radii. It is off by default. Fast sampling can change fine details and bright edges.
+- Glow_Exponential skips the tint stages at their neutral settings. The other four tools skip unused RGBA work when their intensity or wrap amounts reach zero. The two LightWrapPro branches stay independent so color bleed can still use the background.
 - Erode_Fine skips integer resampling and evaluates the sign of animated sizes on the render frame. A separate disk filter is opt-in.
 - GuidedBlur uses packed moments and a regularized RGB solve, with compatibility handling for overscan and optional extended matte support.
 - ColorSmear, FractalBlur, X_Sharpen and Chromatik reduce redundant work and guard invalid settings.

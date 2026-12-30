@@ -1,7 +1,7 @@
 Group {
  name ExponGlow
  onCreate "n = nuke.thisNode()\nn.knob('size').setRange(0, 5)\nn.knob('exp').setRange(0, 4)\nn.knob('adjustBBoxPixels').setRange(0, 400)\nn.knob('adjustBBoxPercent').setRange(1, 2)\nn.knob('safeBBoxPixels').setRange(0, 400)\nn.knob('safeBBoxPercent').setRange(1, 2)"
- knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\n\nif k.name() in ('steps', 'includeOriginal'):\n    merge = nuke.toNode('Merge1')\n    original = nuke.toNode('Original')\n    avg = nuke.toNode('AverageMult')\n    steps = max(1, int(n\['steps'].value()))\n\n    # Merge2 slot 2 is the mask, even with only one blur step.\n    for slot in range(merge.inputs()):\n        if slot != 2 and merge.input(slot) == original:\n            merge.setInput(slot, None)\n\n    if k.name() == 'steps':\n        if k.value() < 1:\n            k.setValue(1)\n        start = nuke.toNode('Start')\n        b1 = nuke.toNode('Blur1')\n        m1 = nuke.toNode('Multiply1')\n\n        # Only the stock pairs and pairs created here are owned by this callback.\n        # Copies made by artists have different names, even with identical expressions.\n        owned = set(tuple(pair.split(':', 1)) for pair in n\['generatedBlurPairs'].value().split())\n        branches = \[]\n        for slot in range(1, merge.inputs()):\n            if slot == 2:\n                continue\n            m = merge.input(slot)\n            if m is None or m.Class() != 'Multiply' or m == m1:\n                continue\n            b = m.input(0)\n            if b is None or b.Class() != 'Blur' or b.input(0) != start:\n                continue\n            pair = (b.name(), m.name())\n            if pair not in owned:\n                continue\n            if any(node.input(index) is not None for node in (b, m) for index in range(1, node.inputs())):\n                continue\n            branches.append((slot, b, m))\n            owned.remove(pair)\n\n        # Retire only surplus generated nodes that have no other consumers.\n        for slot, b, m in reversed(branches\[steps-1:]):\n            merge.setInput(slot, None)\n            dependencies = nuke.INPUTS | nuke.HIDDEN_INPUTS | nuke.EXPRESSIONS\n            if not m.dependent(dependencies):\n                nuke.delete(m)\n                if not b.dependent(dependencies):\n                    nuke.delete(b)\n\n        slot = max(1, merge.inputs())\n        generated = \[]\n        for i in range(1, steps):\n            if i <= len(branches):\n                _, b, m = branches\[i-1]\n            else:\n                b = nuke.nodes.Blur()\n                b.setXYpos(b1.xpos()+i*100, b1.ypos())\n                b.setInput(0, start)\n                b\['channels'].setValue('all')\n                b\['crop'].setValue(False)\n                b\['size'].setValue(0, 1)\n                m = nuke.nodes.Multiply()\n                m.setXYpos(m1.xpos()+i*100, m1.ypos())\n                m.setInput(0, b)\n                m\['channels'].setValue('all')\n                m\['mix'].setExpression('falloff')\n                if slot == 2:\n                    slot += 1\n                merge.setInput(slot, m)\n                slot += 1\n            b\['size'].setExpression('(width/25*pow(parent.size*%s,parent.exp.w))*((aspectCalc.aspect.w/100))' % (i+1), 0)\n            b\['size'].setExpression('(height/25*pow(parent.size*%s,parent.exp.h))*((aspectCalc.aspect.h/100))' % (i+1), 1)\n            j = 1-(i/steps)\n            expression = ('falloffType == 0 ? \{j\} :falloffType == 1 ? pow(\{j\}, 3) : falloffType == 2 ? \{j\}*\{j\}*(3-2*\{j\}) : falloffType == 3 ? \{j\}*\{j\}*(2 - \{j\}) : falloffType == 4 ? \{j\}*(1 + \{j\}*(1 - \{j\})) : 0').format(j=j)\n            m\['value'].setExpression(expression)\n            generated.append(b.name() + ':' + m.name())\n        n\['generatedBlurPairs'].setValue(' '.join(generated))\n\n    if n\['includeOriginal'].value():\n        slot = max(\[i for i in range(merge.inputs()) if i != 2 and merge.input(i) is not None] or \[0]) + 1\n        if slot == 2:\n            slot += 1\n        merge.setInput(slot, original)\n\n    # Average divides by the number of images actually merged.\n    count = sum(merge.input(i) is not None for i in range(merge.inputs()) if i != 2)\n    avg\['whitepoint'].setValue(max(1, count))\n\nelif k.name() == \"output2\":\n    if n.knob(\"output2\").getValue() == 4:\n        n.knob('AvgMaxOriginal').setVisible(True)\n    else:\n        n.knob('AvgMaxOriginal').setVisible(False)\n\nelif k.name() == \"safeBBox\":\n    if n.knob(\"safeBBox\").getValue() == 0:\n        n.knob('safeBBoxText').setVisible(False)\n        n.knob('safetyBBoxMethod').setVisible(False)\n        n.knob('safeBBoxPixels').setVisible(False)\n        n.knob('safeBBoxPercent').setVisible(False)\n\n    elif n.knob(\"safeBBox\").getValue() == 1:\n        n.knob('safetyBBoxMethod').setVisible(True)\n        n.knob('safeBBoxText').setVisible(True)\n        if n.knob('safetyBBoxMethod').value() == \"pixels\":\n            n.knob('safeBBoxPixels').setVisible(True)\n            n.knob('safeBBoxPercent').setVisible(False)\n        elif n.knob('safetyBBoxMethod').value() == \"percent\":\n            n.knob('safeBBoxPixels').setVisible(False)\n            n.knob('safeBBoxPercent').setVisible(True)\n\nelif k.name() == \"safetyBBoxMethod\":\n    if n.knob(\"safetyBBoxMethod\").value() == \"pixels\":\n        n.knob('safeBBoxPixels').setVisible(True)\n        n.knob('safeBBoxPercent').setVisible(False)\n    elif n.knob(\"safetyBBoxMethod\").value() == \"percent\":\n        n.knob('safeBBoxPixels').setVisible(False)\n        n.knob('safeBBoxPercent').setVisible(True)\n\nelif k.name() == \"adjustBBoxExtra\":\n    if n.knob(\"adjustBBoxExtra\").value() == \"pixels\":\n        n.knob('adjustBBoxPixels').setVisible(True)\n        n.knob('adjustBBoxPercent').setVisible(False)\n    elif n.knob(\"adjustBBoxExtra\").value() == \"percent\":\n        n.knob('adjustBBoxPixels').setVisible(False)\n        n.knob('adjustBBoxPercent').setVisible(True)\n"
+ knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\n\nif k.name() in ('steps', 'includeOriginal'):\n    merge = nuke.toNode('Merge1')\n    original = nuke.toNode('Original')\n    avg = nuke.toNode('AverageMult')\n    steps = max(1, int(n\['steps'].value()))\n\n    # Merge2 slot 2 is the mask, even with only one blur step.\n    for slot in range(merge.inputs()):\n        if slot != 2 and merge.input(slot) == original:\n            merge.setInput(slot, None)\n\n    if k.name() == 'steps':\n        if k.value() < 1:\n            k.setValue(1)\n        start = nuke.toNode('Start')\n        b1 = nuke.toNode('Blur1')\n        m1 = nuke.toNode('Multiply1')\n\n        # Only the stock pairs and pairs created here are owned by this callback.\n        # Copies made by artists have different names, even with identical expressions.\n        owned = set(tuple(pair.split(':', 1)) for pair in n\['generatedBlurPairs'].value().split())\n        branches = \[]\n        for slot in range(1, merge.inputs()):\n            if slot == 2:\n                continue\n            m = merge.input(slot)\n            if m is None or m.Class() != 'Multiply' or m == m1:\n                continue\n            b = m.input(0)\n            if b is None or b.Class() != 'Blur' or b.input(0) != start:\n                continue\n            pair = (b.name(), m.name())\n            if pair not in owned:\n                continue\n            if any(node.input(index) is not None for node in (b, m) for index in range(1, node.inputs())):\n                continue\n            branches.append((slot, b, m))\n            owned.remove(pair)\n\n        # Retire only surplus generated nodes that have no other consumers.\n        for slot, b, m in reversed(branches\[steps-1:]):\n            merge.setInput(slot, None)\n            dependencies = nuke.INPUTS | nuke.HIDDEN_INPUTS | nuke.EXPRESSIONS\n            if not m.dependent(dependencies):\n                nuke.delete(m)\n                if not b.dependent(dependencies):\n                    nuke.delete(b)\n\n        slot = max(1, merge.inputs())\n        generated = \[]\n        for i in range(1, steps):\n            if i <= len(branches):\n                _, b, m = branches\[i-1]\n            else:\n                b = nuke.nodes.Blur()\n                b.setXYpos(b1.xpos()+i*100, b1.ypos())\n                b.setInput(0, start)\n                b\['channels'].setValue('all')\n                b\['crop'].setValue(False)\n                b\['quality'].setExpression('parent.fast_blur && parent.steps>=%d && min(parent.exp.w,parent.exp.h)>=1 && min(parent.size.w,parent.size.h)>0 && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15' % (2*(i+1)))\n                b\['size'].setValue(0, 1)\n                m = nuke.nodes.Multiply()\n                m.setXYpos(m1.xpos()+i*100, m1.ypos())\n                m.setInput(0, b)\n                m\['channels'].setValue('all')\n                m\['mix'].setExpression('falloff')\n                if slot == 2:\n                    slot += 1\n                merge.setInput(slot, m)\n                slot += 1\n            b\['size'].setExpression('(width/25*pow(parent.size*%s,parent.exp.w))*((aspectCalc.aspect.w/100))' % (i+1), 0)\n            b\['size'].setExpression('(height/25*pow(parent.size*%s,parent.exp.h))*((aspectCalc.aspect.h/100))' % (i+1), 1)\n            j = 1-(i/steps)\n            expression = ('falloffType == 0 ? \{j\} :falloffType == 1 ? pow(\{j\}, 3) : falloffType == 2 ? \{j\}*\{j\}*(3-2*\{j\}) : falloffType == 3 ? \{j\}*\{j\}*(2 - \{j\}) : falloffType == 4 ? \{j\}*(1 + \{j\}*(1 - \{j\})) : 0').format(j=j)\n            m\['value'].setExpression(expression)\n            generated.append(b.name() + ':' + m.name())\n        n\['generatedBlurPairs'].setValue(' '.join(generated))\n\n    if n\['includeOriginal'].value():\n        slot = max(\[i for i in range(merge.inputs()) if i != 2 and merge.input(i) is not None] or \[0]) + 1\n        if slot == 2:\n            slot += 1\n        merge.setInput(slot, original)\n\n    # Average divides by the number of images actually merged.\n    count = sum(merge.input(i) is not None for i in range(merge.inputs()) if i != 2)\n    avg\['whitepoint'].setValue(max(1, count))\n\nelif k.name() == \"output2\":\n    if n.knob(\"output2\").getValue() == 4:\n        n.knob('AvgMaxOriginal').setVisible(True)\n    else:\n        n.knob('AvgMaxOriginal').setVisible(False)\n\nelif k.name() == \"safeBBox\":\n    if n.knob(\"safeBBox\").getValue() == 0:\n        n.knob('safeBBoxText').setVisible(False)\n        n.knob('safetyBBoxMethod').setVisible(False)\n        n.knob('safeBBoxPixels').setVisible(False)\n        n.knob('safeBBoxPercent').setVisible(False)\n\n    elif n.knob(\"safeBBox\").getValue() == 1:\n        n.knob('safetyBBoxMethod').setVisible(True)\n        n.knob('safeBBoxText').setVisible(True)\n        if n.knob('safetyBBoxMethod').value() == \"pixels\":\n            n.knob('safeBBoxPixels').setVisible(True)\n            n.knob('safeBBoxPercent').setVisible(False)\n        elif n.knob('safetyBBoxMethod').value() == \"percent\":\n            n.knob('safeBBoxPixels').setVisible(False)\n            n.knob('safeBBoxPercent').setVisible(True)\n\nelif k.name() == \"safetyBBoxMethod\":\n    if n.knob(\"safetyBBoxMethod\").value() == \"pixels\":\n        n.knob('safeBBoxPixels').setVisible(True)\n        n.knob('safeBBoxPercent').setVisible(False)\n    elif n.knob(\"safetyBBoxMethod\").value() == \"percent\":\n        n.knob('safeBBoxPixels').setVisible(False)\n        n.knob('safeBBoxPercent').setVisible(True)\n\nelif k.name() == \"adjustBBoxExtra\":\n    if n.knob(\"adjustBBoxExtra\").value() == \"pixels\":\n        n.knob('adjustBBoxPixels').setVisible(True)\n        n.knob('adjustBBoxPercent').setVisible(False)\n    elif n.knob(\"adjustBBoxExtra\").value() == \"percent\":\n        n.knob('adjustBBoxPixels').setVisible(False)\n        n.knob('adjustBBoxPercent').setVisible(True)\n"
  tile_color 0xcc804eff
  label "(\[value output2])"
  note_font "Verdana Bold"
@@ -44,6 +44,7 @@ Group {
  falloff 1
  addUserKnob {26 text_4 l " "}
  addUserKnob {6 color_rgba_panelDropped_1 l "panel dropped state" +HIDDEN +STARTLINE}
+ addUserKnob {6 fast_blur l "Fast Gaussian" t "Use coarser native Gaussian sampling at selected radii. Fine detail and bright edges can differ. Leave off for the original sampling." +STARTLINE}
  addUserKnob {14 postBlur l "Post Blur" R 0 100}
  addUserKnob {6 effectOnly l "<font color = dark gray>.<b><font color = skyblue>   Effect Only" +STARTLINE}
  addUserKnob {26 ""}
@@ -284,6 +285,7 @@ set Nd49a5d00 [stack 0]
  }
 set Nd49a4f00 [stack 0]
  Blur {
+  quality {{"parent.fast_blur && parent.steps>=20 && min(parent.exp.w,parent.exp.h)>=1 && min(parent.size.w,parent.size.h)>0 && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{"(width/25*pow(parent.size*10, parent.exp.w))*((aspectCalc.aspect.w/100))"} {"(height/25*pow(parent.size*10, parent.exp.h))*((aspectCalc.aspect.h/100))"}}
   crop false
   name Blur10
@@ -299,6 +301,7 @@ set Nd49a4f00 [stack 0]
  }
 push $Nd49a4f00
  Blur {
+  quality {{"parent.fast_blur && parent.steps>=18 && min(parent.exp.w,parent.exp.h)>=1 && min(parent.size.w,parent.size.h)>0 && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{"(width/25*pow(parent.size*9, parent.exp.w))*((aspectCalc.aspect.w/100))"} {"(height/25*pow(parent.size*9, parent.exp.h))*((aspectCalc.aspect.h/100))"}}
   crop false
   name Blur9
@@ -314,6 +317,7 @@ push $Nd49a4f00
  }
 push $Nd49a4f00
  Blur {
+  quality {{"parent.fast_blur && parent.steps>=16 && min(parent.exp.w,parent.exp.h)>=1 && min(parent.size.w,parent.size.h)>0 && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{"(width/25*pow(parent.size*8, parent.exp.w))*((aspectCalc.aspect.w/100))"} {"(height/25*pow(parent.size*8, parent.exp.h))*((aspectCalc.aspect.h/100))"}}
   crop false
   name Blur8
@@ -329,6 +333,7 @@ push $Nd49a4f00
  }
 push $Nd49a4f00
  Blur {
+  quality {{"parent.fast_blur && parent.steps>=14 && min(parent.exp.w,parent.exp.h)>=1 && min(parent.size.w,parent.size.h)>0 && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{"(width/25*pow(parent.size*7, parent.exp.w))*((aspectCalc.aspect.w/100))"} {"(height/25*pow(parent.size*7, parent.exp.h))*((aspectCalc.aspect.h/100))"}}
   crop false
   name Blur7
@@ -344,6 +349,7 @@ push $Nd49a4f00
  }
 push $Nd49a4f00
  Blur {
+  quality {{"parent.fast_blur && parent.steps>=12 && min(parent.exp.w,parent.exp.h)>=1 && min(parent.size.w,parent.size.h)>0 && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{"(width/25*pow(parent.size*6, parent.exp.w))*((aspectCalc.aspect.w/100))"} {"(height/25*pow(parent.size*6, parent.exp.h))*((aspectCalc.aspect.h/100))"}}
   crop false
   name Blur6
@@ -359,6 +365,7 @@ push $Nd49a4f00
  }
 push $Nd49a4f00
  Blur {
+  quality {{"parent.fast_blur && parent.steps>=10 && min(parent.exp.w,parent.exp.h)>=1 && min(parent.size.w,parent.size.h)>0 && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{"(width/25*pow(parent.size*5, parent.exp.w))*((aspectCalc.aspect.w/100))"} {"(height/25*pow(parent.size*5, parent.exp.h))*((aspectCalc.aspect.h/100))"}}
   crop false
   name Blur5
@@ -374,6 +381,7 @@ push $Nd49a4f00
  }
 push $Nd49a4f00
  Blur {
+  quality {{"parent.fast_blur && parent.steps>=8 && min(parent.exp.w,parent.exp.h)>=1 && min(parent.size.w,parent.size.h)>0 && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{"(width/25*pow(parent.size*4, parent.exp.w))*((aspectCalc.aspect.w/100))"} {"(height/25*pow(parent.size*4, parent.exp.h))*((aspectCalc.aspect.h/100))"}}
   crop false
   name Blur4
@@ -389,6 +397,7 @@ push $Nd49a4f00
  }
 push $Nd49a4f00
  Blur {
+  quality {{"parent.fast_blur && parent.steps>=6 && min(parent.exp.w,parent.exp.h)>=1 && min(parent.size.w,parent.size.h)>0 && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{"(width/25*pow(parent.size*3, parent.exp.w))*((aspectCalc.aspect.w/100))"} {"(height/25*pow(parent.size*3, parent.exp.h))*((aspectCalc.aspect.h/100))"}}
   crop false
   name Blur3
@@ -405,6 +414,7 @@ push $Nd49a4f00
 push 0
 push $Nd49a4f00
  Blur {
+  quality {{"parent.fast_blur && parent.steps>=4 && min(parent.exp.w,parent.exp.h)>=1 && min(parent.size.w,parent.size.h)>0 && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
   size {{"(width/25*pow(parent.size*2, parent.exp.w))*((aspectCalc.aspect.w/100))"} {"(height/25*pow(parent.size*2, parent.exp.h))*((aspectCalc.aspect.h/100))"}}
   crop false
   name Blur2
@@ -674,6 +684,16 @@ push $Nd4af2b00
   value {{parent.intensity/steps}}
   name Multiply12
   xpos 864
+  ypos 98
+ }
+ Shuffle {
+  red black
+  green black
+  blue black
+  alpha black
+  name ZeroIntensity
+  disable {{"!(parent.intensity.r==0 && parent.intensity.g==0 && parent.intensity.b==0 && parent.intensity.a==0)"}}
+  xpos 994
   ypos 98
  }
  Blur {

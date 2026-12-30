@@ -18,6 +18,7 @@ Group {
  addUserKnob {41 range l "" t "Use this to isolate the highlights in your image." +STARTLINE T Keyer1.range}
  addUserKnob {20 endGroup n -1}
  addUserKnob {26 ""}
+ addUserKnob {6 fast_blur l "Fast Gaussian" t "Use coarser native Gaussian sampling at selected radii. Fine detail and bright edges can differ. Leave off for the original sampling." +STARTLINE}
  addUserKnob {7 glow_size l size t "Radius of the blur." R 0 300}
  glow_size 200
  addUserKnob {7 glow_intensity l intensity t "A multiplier to control the brightness of your blur." R 0 5}
@@ -226,6 +227,31 @@ push $N15f14370
   xpos 189
   ypos 152
  }
+set opticalBounds [stack 0]
+push $opticalBounds
+push $N15f14370
+ Blur {
+  channels rgba
+  size {{Switch2.which==0?glow_inverseSquare.size.w:Switch2.which==1?glow_fibonacci.size.w:Switch2.which==2?glow_double.size.w:glow_distributed.size.w} {Switch2.which==0?glow_inverseSquare.size.h:Switch2.which==1?glow_fibonacci.size.h:Switch2.which==2?glow_double.size.h:glow_distributed.size.h}}
+  quality {{"min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : 15"}}
+  crop false
+  name FastGaussian
+  xpos -200
+  ypos 93
+ }
+ CopyBBox {
+  inputs 2
+  name PreserveExtent
+  xpos -200
+  ypos 152
+ }
+ Switch {
+  inputs 2
+  which {{!parent.fast_blur}}
+  name ChooseSampling
+  xpos 27
+  ypos 165
+ }
  TimeBlur {
   divisions {{max(1,glow_divisions)}}
   shutteroffset start
@@ -239,6 +265,16 @@ push $N15f14370
   name Multiply2
   xpos 27
   ypos 240
+ }
+ Shuffle {
+  red black
+  green black
+  blue black
+  alpha black
+  name ZeroIntensity
+  disable {{"!(parent.glow_intensity==0)"}}
+  xpos -105
+  ypos 258
  }
  Gamma {
   value {{glow_gamma}}

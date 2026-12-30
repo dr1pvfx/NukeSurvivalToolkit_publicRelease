@@ -2,7 +2,7 @@ Group {
  name apGlow
  help "apeGlow v1.1 - apEssentials by Adrian Pueyo\n\nExponential glow with advanced controls, using the traditional multi-blur approach.\n\nWith the \"area\" input (optional) you can set only a part of the image to emit glow.\nNaN's will be turned black, on rgba only.\n\nadrianpueyo.com, 2015-2019."
  onCreate "n = nuke.thisNode()\nfor i in \['intensity','response','max_size','src_black','src_white']:\n    n\[i].setFlag(0x00000004)\nn\['max_size'].setRange(0,10000)\nn\['overscan'].setRange(0,1000)"
- knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\nif k.name() in (\"crop\", \"enableOverscan\"):\n    crop = n\[\"crop\"].value()\n    n\[\"enableOverscan\"].setEnabled(not crop)\n    n\[\"overscan\"].setEnabled(not crop and n\[\"enableOverscan\"].value())\nelif k.name() == \"s\":\n    steps = max(1, int(k.value()))\n    if k.value() < 1:\n        k.setValue(1)\n    start = nuke.toNode(\"DP\")\n    merge = nuke.toNode(\"MergeBlurs\")\n    first = nuke.toNode(\"Blur0\")\n    owned = set(n\[\"generatedBlurPairs\"].value().split())\n    pairs = \[]\n    for slot in range(1, merge.inputs()):\n        if slot == 2:\n            continue\n        mult = merge.input(slot)\n        if mult is None or mult.Class() != \"Multiply\":\n            continue\n        blur = mult.input(0)\n        if blur is None or blur.Class() != \"Blur\" or blur.input(0) != start:\n            continue\n        tag = blur.name() + \":\" + mult.name()\n        if tag not in owned or any(v.input(i) is not None for v in (blur,mult) for i in range(1, v.inputs())):\n            continue\n        pairs.append((slot, blur, mult))\n        owned.remove(tag)\n    flags = nuke.INPUTS | nuke.HIDDEN_INPUTS | nuke.EXPRESSIONS\n    for slot, blur, mult in reversed(pairs\[steps-1:]):\n        merge.setInput(slot, None)\n        if not mult.dependent(flags):\n            nuke.delete(mult)\n            if not blur.dependent(flags):\n                nuke.delete(blur)\n    slot = max(1, merge.inputs())\n    managed = \[]\n    for i in range(1, steps):\n        if i <= len(pairs):\n            _, blur, mult = pairs\[i-1]\n        else:\n            blur = nuke.nodes.Blur()\n            blur.setInput(0, start)\n            blur.setXYpos(first.xpos()+i*100, first.ypos())\n            blur\[\"channels\"].setValue(\"all\")\n            blur\[\"crop\"].setValue(False)\n            for attr in (\"filter\", \"quality\"):\n                blur\[attr].setExpression(first.name()+\".\"+attr)\n            blur\[\"size\"].setSingleValue(False)\n            mult = nuke.nodes.Multiply()\n            mult.setInput(0, blur)\n            mult.setXYpos(blur.xpos(), blur.ypos()+38)\n            mult\[\"channels\"].setValue(\"all\")\n            mult\[\"value\"].setValue(\[0,0,0,0])\n            if slot == 2:\n                slot += 1\n            merge.setInput(slot, mult)\n            slot += 1\n        blur\[\"size\"].setExpression(\"DP.j((1/parent.s)*%s)/(parent.f>0?parent.f:1)\" % (i+1))\n        weight = (i+1)/steps\n        mult\[\"value\"].setExpression(\"parent.p*%s+%s\" % (weight, 1-weight))\n        managed.append(blur.name()+\":\"+mult.name())\n    n\[\"generatedBlurPairs\"].setValue(\" \".join(managed))\n"
+ knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\nif k.name() in (\"crop\", \"enableOverscan\"):\n    crop = n\[\"crop\"].value()\n    n\[\"enableOverscan\"].setEnabled(not crop)\n    n\[\"overscan\"].setEnabled(not crop and n\[\"enableOverscan\"].value())\nelif k.name() == \"s\":\n    steps = max(1, int(k.value()))\n    if k.value() < 1:\n        k.setValue(1)\n    start = nuke.toNode(\"DP\")\n    merge = nuke.toNode(\"MergeBlurs\")\n    first = nuke.toNode(\"Blur0\")\n    owned = set(n\[\"generatedBlurPairs\"].value().split())\n    pairs = \[]\n    for slot in range(1, merge.inputs()):\n        if slot == 2:\n            continue\n        mult = merge.input(slot)\n        if mult is None or mult.Class() != \"Multiply\":\n            continue\n        blur = mult.input(0)\n        if blur is None or blur.Class() != \"Blur\" or blur.input(0) != start:\n            continue\n        tag = blur.name() + \":\" + mult.name()\n        if tag not in owned or any(v.input(i) is not None for v in (blur,mult) for i in range(1, v.inputs())):\n            continue\n        pairs.append((slot, blur, mult))\n        owned.remove(tag)\n    flags = nuke.INPUTS | nuke.HIDDEN_INPUTS | nuke.EXPRESSIONS\n    for slot, blur, mult in reversed(pairs\[steps-1:]):\n        merge.setInput(slot, None)\n        if not mult.dependent(flags):\n            nuke.delete(mult)\n            if not blur.dependent(flags):\n                nuke.delete(blur)\n    slot = max(1, merge.inputs())\n    managed = \[]\n    for i in range(1, steps):\n        if i <= len(pairs):\n            _, blur, mult = pairs\[i-1]\n        else:\n            blur = nuke.nodes.Blur()\n            blur.setInput(0, start)\n            blur.setXYpos(first.xpos()+i*100, first.ypos())\n            blur\[\"channels\"].setValue(\"all\")\n            blur\[\"crop\"].setValue(False)\n            blur\[\"filter\"].setExpression(first.name()+\".filter\")\n            blur\[\"quality\"].setExpression('parent.fast_blur && Blur0.filter==3 && Blur0.quality==15 && min(parent.max_size.w,parent.max_size.h)>2*max(size.w,size.h) && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : Blur0.quality')\n            blur\[\"size\"].setSingleValue(False)\n            mult = nuke.nodes.Multiply()\n            mult.setInput(0, blur)\n            mult.setXYpos(blur.xpos(), blur.ypos()+38)\n            mult\[\"channels\"].setValue(\"all\")\n            mult\[\"value\"].setValue(\[0,0,0,0])\n            if slot == 2:\n                slot += 1\n            merge.setInput(slot, mult)\n            slot += 1\n        blur\[\"size\"].setExpression(\"DP.j((1/parent.s)*%s)/(parent.f>0?parent.f:1)\" % (i+1))\n        weight = (i+1)/steps\n        mult\[\"value\"].setExpression(\"parent.p*%s+%s\" % (weight, 1-weight))\n        managed.append(blur.name()+\":\"+mult.name())\n    n\[\"generatedBlurPairs\"].setValue(\" \".join(managed))\n"
  tile_color 0xe88543ff
  selected true
  addUserKnob {20 apeGlow}
@@ -31,6 +31,7 @@ Group {
  f 1
  addUserKnob {3 s l steps t "Number of blur iterations to combine together."}
  s 10
+ addUserKnob {6 fast_blur l "Fast Gaussian" t "Use coarser native Gaussian sampling at selected radii. Fine detail and bright edges can differ. Leave off for the original sampling." +STARTLINE}
  addUserKnob {41 filter T Blur0.filter}
  addUserKnob {41 quality l "" -STARTLINE T Blur0.quality}
  addUserKnob {6 crop l "crop to format" -STARTLINE}
@@ -204,7 +205,7 @@ set Ndeeb2400 [stack 0]
  Blur {
   size {{"DP.j((1/parent.s)*10)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*10)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
-  quality {{Blur0.quality}}
+  quality {{"parent.fast_blur && Blur0.filter==3 && Blur0.quality==15 && min(parent.max_size.w,parent.max_size.h)>2*max(size.w,size.h) && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : Blur0.quality"}}
   crop false
   name Blur9
   xpos 482
@@ -220,7 +221,7 @@ push $Ndeeb2400
  Blur {
   size {{"DP.j((1/parent.s)*9)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*9)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
-  quality {{Blur0.quality}}
+  quality {{"parent.fast_blur && Blur0.filter==3 && Blur0.quality==15 && min(parent.max_size.w,parent.max_size.h)>2*max(size.w,size.h) && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : Blur0.quality"}}
   crop false
   name Blur8
   xpos 382
@@ -236,7 +237,7 @@ push $Ndeeb2400
  Blur {
   size {{"DP.j((1/parent.s)*8)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*8)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
-  quality {{Blur0.quality}}
+  quality {{"parent.fast_blur && Blur0.filter==3 && Blur0.quality==15 && min(parent.max_size.w,parent.max_size.h)>2*max(size.w,size.h) && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : Blur0.quality"}}
   crop false
   name Blur7
   xpos 282
@@ -252,7 +253,7 @@ push $Ndeeb2400
  Blur {
   size {{"DP.j((1/parent.s)*7)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*7)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
-  quality {{Blur0.quality}}
+  quality {{"parent.fast_blur && Blur0.filter==3 && Blur0.quality==15 && min(parent.max_size.w,parent.max_size.h)>2*max(size.w,size.h) && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : Blur0.quality"}}
   crop false
   name Blur6
   xpos 182
@@ -268,7 +269,7 @@ push $Ndeeb2400
  Blur {
   size {{"DP.j((1/parent.s)*6)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*6)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
-  quality {{Blur0.quality}}
+  quality {{"parent.fast_blur && Blur0.filter==3 && Blur0.quality==15 && min(parent.max_size.w,parent.max_size.h)>2*max(size.w,size.h) && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : Blur0.quality"}}
   crop false
   name Blur5
   xpos 82
@@ -284,7 +285,7 @@ push $Ndeeb2400
  Blur {
   size {{"DP.j((1/parent.s)*5)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*5)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
-  quality {{Blur0.quality}}
+  quality {{"parent.fast_blur && Blur0.filter==3 && Blur0.quality==15 && min(parent.max_size.w,parent.max_size.h)>2*max(size.w,size.h) && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : Blur0.quality"}}
   crop false
   name Blur4
   xpos -18
@@ -300,7 +301,7 @@ push $Ndeeb2400
  Blur {
   size {{"DP.j((1/parent.s)*4)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*4)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
-  quality {{Blur0.quality}}
+  quality {{"parent.fast_blur && Blur0.filter==3 && Blur0.quality==15 && min(parent.max_size.w,parent.max_size.h)>2*max(size.w,size.h) && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : Blur0.quality"}}
   crop false
   name Blur3
   xpos -118
@@ -316,7 +317,7 @@ push $Ndeeb2400
  Blur {
   size {{"DP.j((1/parent.s)*3)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*3)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
-  quality {{Blur0.quality}}
+  quality {{"parent.fast_blur && Blur0.filter==3 && Blur0.quality==15 && min(parent.max_size.w,parent.max_size.h)>2*max(size.w,size.h) && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : Blur0.quality"}}
   crop false
   name Blur2
   xpos -218
@@ -333,7 +334,7 @@ push $Ndeeb2400
  Blur {
   size {{"DP.j((1/parent.s)*2)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*2)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
-  quality {{Blur0.quality}}
+  quality {{"parent.fast_blur && Blur0.filter==3 && Blur0.quality==15 && min(parent.max_size.w,parent.max_size.h)>2*max(size.w,size.h) && min(size.w,size.h)>7 && max(size.w,size.h)<=80 ? 7 : Blur0.quality"}}
   crop false
   name Blur1
   xpos -318
@@ -370,6 +371,16 @@ push $Ndeeb2400
   value {{parent.intensity*parent.tint/parent.s} {parent.intensity*parent.tint/parent.s} {parent.intensity*parent.tint/parent.s} {parent.intensity*parent.tint/parent.s}}
   name MultiplyR
   xpos -418
+  ypos 890
+ }
+ Shuffle {
+  red black
+  green black
+  blue black
+  alpha black
+  name ZeroIntensity
+  disable {{"!(parent.intensity==0)"}}
+  xpos -284
   ypos 890
  }
  Expression {
