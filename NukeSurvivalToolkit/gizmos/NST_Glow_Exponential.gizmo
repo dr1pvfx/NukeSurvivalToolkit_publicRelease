@@ -352,6 +352,7 @@ push $N9366c60
   xpos 870
   ypos 614
  }
+push 0
 push $N93621b0
  Blur {
   size {{Blur1.size*2} {Blur1.size*2}}
@@ -387,67 +388,11 @@ push $N935d6a0
   ypos 512
  }
  Merge2 {
-  inputs 2
-  operation plus
-  name Merge1
-  xpos 304
-  ypos 584
- }
- Merge2 {
-  inputs 2
-  operation plus
-  name Merge2
-  xpos 304
-  ypos 610
- }
- Merge2 {
-  inputs 2
-  operation plus
-  name Merge3
-  xpos 304
-  ypos 636
- }
- Merge2 {
-  inputs 2
-  operation plus
-  name Merge4
-  xpos 304
-  ypos 662
- }
- Merge2 {
-  inputs 2
-  operation plus
-  name Merge5
-  xpos 304
-  ypos 688
- }
- Merge2 {
-  inputs 2
-  operation plus
-  name Merge6
-  xpos 304
-  ypos 714
- }
- Merge2 {
-  inputs 2
-  operation plus
-  name Merge7
-  xpos 304
-  ypos 740
- }
- Merge2 {
-  inputs 2
-  operation plus
-  name Merge8
-  xpos 304
-  ypos 766
- }
- Merge2 {
-  inputs 2
+  inputs 10+1
   operation plus
   name Merge9
   xpos 304
-  ypos 792
+  ypos 810
  }
  Dot {
   name Dot21
@@ -471,7 +416,7 @@ set N8f62310 [stack 0]
  }
  Gamma {
   channels rgb
-  value {{parent.falloff_color.r/CTRL.falloff_length} {parent.falloff_color.g/CTRL.falloff_length} {parent.falloff_color.b/CTRL.falloff_length} {curve}}
+  value {{CTRL.falloff_length>0?parent.falloff_color.r/CTRL.falloff_length:1} {CTRL.falloff_length>0?parent.falloff_color.g/CTRL.falloff_length:1} {CTRL.falloff_length>0?parent.falloff_color.b/CTRL.falloff_length:1} {curve}}
   name Gamma1
   xpos 464
   ypos 1037
@@ -499,7 +444,7 @@ push $N8f62310
  }
  Gamma {
   channels rgb
-  value {{1+(1-parent.core_color.r)/CTRL.core_length} {1+(1-parent.core_color.g)/CTRL.core_length} {1+(1-parent.core_color.b)/CTRL.core_length} {curve}}
+  value {{CTRL.core_length>0?1+(1-parent.core_color.r)/CTRL.core_length:1} {CTRL.core_length>0?1+(1-parent.core_color.g)/CTRL.core_length:1} {CTRL.core_length>0?1+(1-parent.core_color.b)/CTRL.core_length:1} {curve}}
   name Gamma2
   xpos 304
   ypos 1061

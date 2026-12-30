@@ -5,6 +5,13 @@ All notable changes to the Nuke Survival Toolkit are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- Erode_Fine skips integer resampling and evaluates the sign of animated sizes on the render frame. A separate disk filter is opt-in.
+- GuidedBlur uses packed moments and a regularized RGB solve, with compatibility handling for overscan and optional extended matte support.
+- ColorSmear, FractalBlur, X_Sharpen and Chromatik reduce redundant work and guard invalid settings.
+- Glow_Exponential uses one multi-input sum. bm_OpticalGlow guards invalid aspect ratios and division counts. apeGlow, ExponGlow and both LightWrapPro banks preserve separately connected nodes while rebuilding blur steps.
+
 ## [2.2.1] - Nuke 17.1v2 compatibility fork
 
 [Every gizmo and script, including unchanged files](docs/TOOLS.md) · [Reproduce the checks](docs/TESTING.md)

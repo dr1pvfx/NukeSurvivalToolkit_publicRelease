@@ -2,7 +2,7 @@ Group {
  name apGlow
  help "apeGlow v1.1 - apEssentials by Adrian Pueyo\n\nExponential glow with advanced controls, using the traditional multi-blur approach.\n\nWith the \"area\" input (optional) you can set only a part of the image to emit glow.\nNaN's will be turned black, on rgba only.\n\nadrianpueyo.com, 2015-2019."
  onCreate "n = nuke.thisNode()\nfor i in \['intensity','response','max_size','src_black','src_white']:\n    n\[i].setFlag(0x00000004)\nn\['max_size'].setRange(0,10000)\nn\['overscan'].setRange(0,1000)"
- knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\nif k.name() in \[\"crop\",\"enableOverscan\"]:\n    kcv = n\[\"crop\"].value()\n    kov = n\[\"enableOverscan\"].value()\n    n\[\"enableOverscan\"].setEnabled(not kcv)\n    n\['overscan'].setEnabled(not kcv and kov)\nelif k.name() == \"s\":\n    s = int(k.value())\n    if s<1:\n        k.setValue(1)\n    else:\n        nd = nuke.toNode(\"DP\")\n        nm = nuke.toNode(\"MergeBlurs\")\n        b0 = nuke.toNode(\"Blur0\")\n        b0x = b0.xpos()\n        b0y = b0.ypos()\n        b0n = b0.name()\n        # Only remove generated branches. Slot 2 is the Merge mask.\n        for slot in reversed(range(1, nm.inputs())):\n            if slot == 2:\n                continue\n            mult = nm.input(slot)\n            if mult is None or mult.Class() != 'Multiply':\n                continue\n            blur = mult.input(0)\n            if blur is None or blur.Class() != 'Blur' or blur.input(0) != nd:\n                continue\n            nm.setInput(slot, None)\n            if not mult.dependent():\n                nuke.delete(mult)\n                if not blur.dependent():\n                    nuke.delete(blur)\n        slot = 1\n        for i in range(1,s):\n            # Blur\n            b = nuke.nodes.Blur()\n            b.setXYpos(b0x+i*100,b0y)\n            b.setInput(0,nd)\n            b\[\"channels\"].setValue(\"all\")\n            for bk in \[\"filter\",\"quality\"]:\n                b\[bk].setExpression(b0n+\".\"+bk)\n            b\[\"crop\"].setValue(0)\n            b\[\"size\"].setValue(\[0,0])\n            b\[\"size\"].setExpression(\"DP.j((1/parent.s)*%s)/ parent.f\"%(i+1))\n            # Multiply\n            m = nuke.nodes.Multiply()\n            m.setXYpos(b0x+i*100,b0y+38)\n            m.setInput(0,b)\n            m\[\"channels\"].setValue(\"all\")\n            m\[\"value\"].setValue(\[0,0,0,0])\n            m\[\"value\"].setExpression( \"parent.p*%s+%s\"%((i+1)/(s),1-(i+1)/(s)))\n            # Merge\n            while slot == 2 or nm.input(slot) is not None:\n                slot += 1\n            nm.setInput(slot, m)\n            slot += 1"
+ knobChanged "n = nuke.thisNode()\nk = nuke.thisKnob()\nif k.name() in (\"crop\", \"enableOverscan\"):\n    crop = n\[\"crop\"].value()\n    n\[\"enableOverscan\"].setEnabled(not crop)\n    n\[\"overscan\"].setEnabled(not crop and n\[\"enableOverscan\"].value())\nelif k.name() == \"s\":\n    steps = max(1, int(k.value()))\n    if k.value() < 1:\n        k.setValue(1)\n    start = nuke.toNode(\"DP\")\n    merge = nuke.toNode(\"MergeBlurs\")\n    first = nuke.toNode(\"Blur0\")\n    owned = set(n\[\"generatedBlurPairs\"].value().split())\n    pairs = \[]\n    for slot in range(1, merge.inputs()):\n        if slot == 2:\n            continue\n        mult = merge.input(slot)\n        if mult is None or mult.Class() != \"Multiply\":\n            continue\n        blur = mult.input(0)\n        if blur is None or blur.Class() != \"Blur\" or blur.input(0) != start:\n            continue\n        tag = blur.name() + \":\" + mult.name()\n        if tag not in owned or any(v.input(i) is not None for v in (blur,mult) for i in range(1, v.inputs())):\n            continue\n        pairs.append((slot, blur, mult))\n        owned.remove(tag)\n    flags = nuke.INPUTS | nuke.HIDDEN_INPUTS | nuke.EXPRESSIONS\n    for slot, blur, mult in reversed(pairs\[steps-1:]):\n        merge.setInput(slot, None)\n        if not mult.dependent(flags):\n            nuke.delete(mult)\n            if not blur.dependent(flags):\n                nuke.delete(blur)\n    slot = max(1, merge.inputs())\n    managed = \[]\n    for i in range(1, steps):\n        if i <= len(pairs):\n            _, blur, mult = pairs\[i-1]\n        else:\n            blur = nuke.nodes.Blur()\n            blur.setInput(0, start)\n            blur.setXYpos(first.xpos()+i*100, first.ypos())\n            blur\[\"channels\"].setValue(\"all\")\n            blur\[\"crop\"].setValue(False)\n            for attr in (\"filter\", \"quality\"):\n                blur\[attr].setExpression(first.name()+\".\"+attr)\n            blur\[\"size\"].setSingleValue(False)\n            mult = nuke.nodes.Multiply()\n            mult.setInput(0, blur)\n            mult.setXYpos(blur.xpos(), blur.ypos()+38)\n            mult\[\"channels\"].setValue(\"all\")\n            mult\[\"value\"].setValue(\[0,0,0,0])\n            if slot == 2:\n                slot += 1\n            merge.setInput(slot, mult)\n            slot += 1\n        blur\[\"size\"].setExpression(\"DP.j((1/parent.s)*%s)/(parent.f>0?parent.f:1)\" % (i+1))\n        weight = (i+1)/steps\n        mult\[\"value\"].setExpression(\"parent.p*%s+%s\" % (weight, 1-weight))\n        managed.append(blur.name()+\":\"+mult.name())\n    n\[\"generatedBlurPairs\"].setValue(\" \".join(managed))\n"
  tile_color 0xe88543ff
  selected true
  addUserKnob {20 apeGlow}
@@ -49,6 +49,8 @@ Group {
  addUserKnob {41 fringe -STARTLINE T Merge.fringe}
  addUserKnob {41 mix T Merge.mix}
  addUserKnob {26 version_author l "" t "apeGlow v1.1\n2019" +STARTLINE T "<span style=\"color:#666\"><br/><b>apeGlow v1.1</b> - <a href=\"http://www.adrianpueyo.com\" style=\"color:#666;text-decoration: none;\">adrianpueyo.com</a>, 2015-2019</span>"}
+ addUserKnob {1 generatedBlurPairs +INVISIBLE}
+ generatedBlurPairs "Blur1:Multiply1 Blur2:Multiply2 Blur3:Multiply3 Blur4:Multiply4 Blur5:Multiply5 Blur6:Multiply6 Blur7:Multiply7 Blur8:Multiply8 Blur9:Multiply9"
 }
  Input {
   inputs 0
@@ -196,11 +198,11 @@ push $Ndeec3200
   ypos 671
   addUserKnob {20 User}
   addUserKnob {14 j R 0 100}
-  j {{"pow(2, t*(log(parent.max_size*parent.f)/log(2)) )"} {"pow(2, t*(log(parent.max_size*parent.f)/log(2)) )"}}
+  j {{"parent.max_size>0?pow(2, t*(log(parent.max_size*(parent.f>0?parent.f:1))/log(2)) ):0"} {"parent.max_size>0?pow(2, t*(log(parent.max_size*(parent.f>0?parent.f:1))/log(2)) ):0"}}
  }
 set Ndeeb2400 [stack 0]
  Blur {
-  size {{"DP.j((1/parent.s)*10)/ parent.f"} {"DP.j((1/parent.s)*10)/ parent.f"}}
+  size {{"DP.j((1/parent.s)*10)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*10)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
   quality {{Blur0.quality}}
   crop false
@@ -216,7 +218,7 @@ set Ndeeb2400 [stack 0]
  }
 push $Ndeeb2400
  Blur {
-  size {{"DP.j((1/parent.s)*9)/ parent.f"} {"DP.j((1/parent.s)*9)/ parent.f"}}
+  size {{"DP.j((1/parent.s)*9)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*9)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
   quality {{Blur0.quality}}
   crop false
@@ -232,7 +234,7 @@ push $Ndeeb2400
  }
 push $Ndeeb2400
  Blur {
-  size {{"DP.j((1/parent.s)*8)/ parent.f"} {"DP.j((1/parent.s)*8)/ parent.f"}}
+  size {{"DP.j((1/parent.s)*8)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*8)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
   quality {{Blur0.quality}}
   crop false
@@ -248,7 +250,7 @@ push $Ndeeb2400
  }
 push $Ndeeb2400
  Blur {
-  size {{"DP.j((1/parent.s)*7)/ parent.f"} {"DP.j((1/parent.s)*7)/ parent.f"}}
+  size {{"DP.j((1/parent.s)*7)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*7)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
   quality {{Blur0.quality}}
   crop false
@@ -264,7 +266,7 @@ push $Ndeeb2400
  }
 push $Ndeeb2400
  Blur {
-  size {{"DP.j((1/parent.s)*6)/ parent.f"} {"DP.j((1/parent.s)*6)/ parent.f"}}
+  size {{"DP.j((1/parent.s)*6)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*6)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
   quality {{Blur0.quality}}
   crop false
@@ -280,7 +282,7 @@ push $Ndeeb2400
  }
 push $Ndeeb2400
  Blur {
-  size {{"DP.j((1/parent.s)*5)/ parent.f"} {"DP.j((1/parent.s)*5)/ parent.f"}}
+  size {{"DP.j((1/parent.s)*5)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*5)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
   quality {{Blur0.quality}}
   crop false
@@ -296,7 +298,7 @@ push $Ndeeb2400
  }
 push $Ndeeb2400
  Blur {
-  size {{"DP.j((1/parent.s)*4)/ parent.f"} {"DP.j((1/parent.s)*4)/ parent.f"}}
+  size {{"DP.j((1/parent.s)*4)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*4)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
   quality {{Blur0.quality}}
   crop false
@@ -312,7 +314,7 @@ push $Ndeeb2400
  }
 push $Ndeeb2400
  Blur {
-  size {{"DP.j((1/parent.s)*3)/ parent.f"} {"DP.j((1/parent.s)*3)/ parent.f"}}
+  size {{"DP.j((1/parent.s)*3)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*3)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
   quality {{Blur0.quality}}
   crop false
@@ -329,7 +331,7 @@ push $Ndeeb2400
 push 0
 push $Ndeeb2400
  Blur {
-  size {{"DP.j((1/parent.s)*2)/ parent.f"} {"DP.j((1/parent.s)*2)/ parent.f"}}
+  size {{"DP.j((1/parent.s)*2)/ (parent.f>0?parent.f:1)"} {"DP.j((1/parent.s)*2)/ (parent.f>0?parent.f:1)"}}
   filter {{Blur0.filter}}
   quality {{Blur0.quality}}
   crop false
@@ -345,7 +347,7 @@ push $Ndeeb2400
  }
 push $Ndeeb2400
  Blur {
-  size {{"DP.j(1/parent.s + 0) / parent.f"} {"DP.j(1/parent.s + 0) / parent.f"}}
+  size {{"DP.j(1/parent.s + 0) / (parent.f>0?parent.f:1)"} {"DP.j(1/parent.s + 0) / (parent.f>0?parent.f:1)"}}
   crop false
   name Blur0
   xpos -418
@@ -433,7 +435,7 @@ push $Ndefeeb00
   ypos 974
  }
  Crop {
-  box {{parent.crop?0:-parent.overscan} {parent.crop?0:-parent.overscan} {parent.crop?width:width+parent.overscan.w} {parent.crop?height:height+parent.overscan.h}}
+  box {{parent.crop?0:-parent.overscan.w} {parent.crop?0:-parent.overscan.h} {parent.crop?width:width+parent.overscan.w} {parent.crop?height:height+parent.overscan.h}}
   intersect true
   name CropOverscan
   selected true
