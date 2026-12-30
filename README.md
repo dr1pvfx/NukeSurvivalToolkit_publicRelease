@@ -1,27 +1,24 @@
-# Nuke Survival Toolkit for Nuke 17.1v2
+# Nuke Survival Toolkit for Nuke 15.0v1 and 17.1v2
 
 An independent, AI-assisted refactor of [Tony Lyons’ Nuke Survival Toolkit](https://github.com/CreativeLyons/NukeSurvivalToolkit_publicRelease). Every shipped gizmo and script went through a compatibility review and a Nuke 17.1v2 load, save and reopen test. This fork fixes legacy callbacks, protects artist work during interrupted bakes and reduces repeated calculations. It keeps the original tool names and menu layout.
 
-**[Download the fork](https://github.com/dr1pvfx/NukeSurvivalToolkit_publicRelease/archive/refs/heads/dev.zip)** · [Changelog for all 357 tools](docs/TOOLS.md) · [Test instructions and limitations](docs/TESTING.md) · [Release history](CHANGELOG.md)
+**[Download the fork](https://github.com/dr1pvfx/NukeSurvivalToolkit_publicRelease/archive/refs/heads/dev.zip)** · [Original 357-tool audit](docs/TOOLS.md) · [Test instructions and limitations](docs/TESTING.md) · [Current changes](CHANGELOG.md#unreleased)
 
 ## What changed
 
+- [DasGrain 3](https://github.com/dr1pvfx/DasGrain) adds sampled RGB analysis and Blink patch scatter. The Group works without a native library. Existing comps keep their embedded version.
+- KeymixBBox keeps the full foreground available to inverted masks. For a normal mask that misses the foreground, union keeps the background bounds.
+- Erode_Fine tracks animated direction changes. GuidedBlur handles nearly flat guides. Several glows and light wraps offer faster Gaussian sampling that can change fine highlight detail.
 - CardToTrack preserves connected footage and Cards. Interrupted bakes restore earlier curves in CardToTrack2, AutoCropTool, GradMagic and ImagePlane3D.
 - VectorTracker exports sparse keys and expression-driven positions to Tracker4. PlanarProjection and ChannelCreator use Python 3 syntax.
 - DeepSampleCount evaluates the preceding sum once per level and leaves unrelated Expression nodes alone. The gradient editor avoids rewriting curves when opening the panel or selecting a stop.
 - Gizmos and Python helpers load in terminal Nuke. Several callbacks now skip unrelated knob changes or a node that Nuke has already detached.
 
-The fork changes 42 gizmos and four scripts, plus shared Python and startup code. The other 311 tool files remain identical to [upstream 2.2.0 at b6ebfa3](https://github.com/CreativeLyons/NukeSurvivalToolkit_publicRelease/tree/b6ebfa3e88fb8cd00d02bd3f5e74b83da2978d9e). Original authors retain credit in their tools. See the [license](LICENSE) and individual source notices.
+The fork changes 71 gizmos and six scripts, plus shared Python and startup code. The other 280 tool files remain identical to [upstream 2.2.0 at b6ebfa3](https://github.com/CreativeLyons/NukeSurvivalToolkit_publicRelease/tree/b6ebfa3e88fb8cd00d02bd3f5e74b83da2978d9e). Original authors retain credit in their tools. See the [license](LICENSE) and individual source notices.
 
 ## What was tested
 
-| Check | Result on macOS, Apple silicon, Nuke 17.1v2 |
-| --- | --- |
-| Create or paste, save and reopen | 292 gizmos and 65 scripts passed |
-| Graph structure | 22,453 node instances inspected, including nested groups. All 356 tools that opened upstream retained their graph structure |
-| Embedded Python | 2,337 callback and button scripts compiled |
-| Sampled output | 5,034 values matched exactly across 211 deterministic tools. Two additional random generators varied between runs |
-| Focused behavior | 17 native checks, plus toolbar registration tests and an offscreen Qt check |
+On Apple silicon, both Nuke versions passed the load, save and reopen checks for all 292 gizmos and 65 scripts. Each run also checked 17 native actions and sampled 213 tools with synthetic inputs. The [test guide](docs/TESTING.md#dual-version-filter-regressions) covers focused render comparisons for masks, glows and light wraps.
 
 These tests cover graph integrity and selected behaviors. They do not establish full-frame parity, GPU compatibility, every GUI interaction or performance on production shots. **UVEditor_demo_clean** opens but needs the external geometry file `Trex_UVtile_skin.abc`. The optional Swap command uses `csnuke_tools`. Stamps integration requires `stamps`. Check the [individual results](docs/TOOLS.md) before adopting a tool.
 

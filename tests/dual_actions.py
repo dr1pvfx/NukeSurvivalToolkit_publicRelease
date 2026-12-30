@@ -56,6 +56,54 @@ def render_pixels(node, coordinates):
             nuke.delete(writer)
 
 
+def test_keymix_bounds():
+    def crop(color, box):
+        source = nuke.nodes.Constant()
+        source["format"].setValue(FORMAT)
+        source["color"].setValue(color)
+        cropped = nuke.nodes.Crop(inputs=[source])
+        cropped["box"].setValue(box)
+        return cropped
+
+    def bounds(node):
+        box = node.bbox()
+        return box.x(), box.y(), box.x() + box.w(), box.y() + box.h()
+
+    b = crop([0.125, 0.25, 0.5, 0.75], [4, 6, 32, 38])
+    a = crop([1, 0, 0, 1], [16, 8, 58, 42])
+    mask = crop([0.65, 1, 1, 0.25], [22, 4, 42, 34])
+    native = nuke.nodes.Keymix(inputs=[b, a, mask], channels="rgba")
+    key = nuke.createNode("NST_KeymixBBox", inpanel=False)
+    for i, source in enumerate((b, a, mask)):
+        key.setInput(i, source)
+    points = [(12.5, 15.5), (26.5, 25.5), (50.5, 28.5)]
+    # An ordinary mask can limit A. Outside it, an inverted mask needs all of A.
+    limited = bounds(key)
+    assert limited[2] == bounds(mask)[2] < bounds(a)[2]
+    for inverted, channel, matte in ((True, "alpha", mask), (True, "red", mask),
+                                     (False, "none", mask), (False, "alpha", None)):
+        for node in (key, native):
+            node.setInput(2, matte)
+            node["maskChannel"].setValue(channel)
+            node["invertMask"].setValue(inverted)
+        for mode in ("A", "B", "union"):
+            for node in (key, native):
+                node["bbox"].setValue(mode)
+            assert bounds(key) == bounds(native), (inverted, channel, mode)
+        assert render_pixels(key, points) == render_pixels(native, points)
+
+    key.setInput(2, mask)
+    assert bounds(key) == limited
+    # A and the mask no longer overlap. An empty intersection must not add
+    # a one-pixel strip to B or discard channels contributed by A.
+    key.setInput(1, crop([1, 0, 0, 1], [48, 8, 58, 42]))
+    assert bounds(key) == bounds(b)
+    assert render_pixels(key, points) == render_pixels(b, points)
+    key.setInput(0, nuke.nodes.Remove(inputs=[b], operation="keep", channels="alpha"))
+    assert bounds(key) == bounds(b)
+    assert set(key.channels()) == set(b.channels())
+
+
 def test_expon_glow_average():
     glow, source = make_glow([0.1, 0.2, 0.3, 0.4])
     glow["tolerance_2"].setValue(False)
@@ -339,7 +387,7 @@ def test_lightwrap_artist_connections():
 
 
 if __name__ == "__main__":
-    for test in (test_expon_glow_average, test_expon_glow_rebuild, test_expon_glow_artist_connections,
+    for test in (test_keymix_bounds, test_expon_glow_average, test_expon_glow_rebuild, test_expon_glow_artist_connections,
                  test_lightwrap_rebuild, test_lightwrap_average, test_lightwrap_artist_connections):
         nuke.scriptClear()
         nuke.root()["format"].setValue(FORMAT)
